@@ -430,7 +430,7 @@ func failure(stderr io.Writer, err error) int {
 	return 1
 }
 
-const globalHelp = `AWF delivers fixed workflow skills and keeps lightweight local effort memory.
+const globalHelp = `AWF delivers fixed workflow skills, routes repository paths to topics, checks docs/, and keeps lightweight local effort memory.
 
 Usage:
   awf <command> [arguments]
@@ -463,7 +463,7 @@ See ` + "`awf docs integration`" + ` for ownership and update procedures.
 const checkHelp = `Usage: awf check
 
 Validate the docs/ knowledge bundle, including decision_status and status pairs under docs/decisions/, topic selectors, and generated files. Unmanaged AWF-marked files fail the check.
-See ` + "`awf docs integration`" + ` for gate and CI integration.
+See ` + "`awf docs knowledge`" + ` for bundle rules and ` + "`awf docs integration`" + ` for gate and CI setup.
 `
 
 const resolveHelp = `Usage: awf resolve [<path>...]
@@ -492,9 +492,9 @@ Commands:
   topic <id> <pattern>...  create ` + projector.TopicsPath + `/<id>.md with supplied selectors
 
 Creation never replaces an existing destination and prints the created path. Tracked documents are created in the current checkout; effort memory is created in the primary checkout.
-Topic IDs may be nested, omit .md, cannot escape the topic directory, and cannot use the basename index or log.
+Tracked starters include a placeholder description that fails ` + "`awf check`" + ` until replaced. Plan, ADR, and topic names cannot use the reserved basename index or log; topic IDs may be nested, omit .md, and cannot escape the topic directory.
 Selectors are repository-relative: * matches within one path component and ** across directories. The exact sole selector ** declares a global topic; ** cannot be mixed with other selectors. Selectors are stored as supplied. Quote glob patterns so the shell does not expand them.
-See ` + "`awf docs changes`" + ` for change documents, ` + "`awf docs effort`" + ` for continuity, and ` + "`awf docs topics`" + ` for topic authoring.
+See ` + "`awf docs changes`" + `, ` + "`awf docs adr`" + `, ` + "`awf docs effort`" + `, ` + "`awf docs topics`" + `, and ` + "`awf docs knowledge`" + `.
 `
 
 const effortHelp = `Usage: awf effort <command>
@@ -518,7 +518,7 @@ const worktreeHelp = `Usage: awf effort worktree add <effort-slug> [--suffix <su
 
 const worktreeDetails = `worktree add creates .awf/worktrees/<effort-slug>.<default-or-suffix> on branch awf/<effort-slug>/<default-or-suffix>, using native Git from the primary checkout's committed HEAD; uncommitted and ignored files are not copied. It requires Git and an active effort.
 A suffix starts with an ASCII letter or number, followed by letters, numbers, hyphens, or underscores; omit it for default, which cannot be passed explicitly.
-It prints the absolute checkout path, the shared memory path, and the branch. Existing paths and conflicting branches are refused, and existing worktrees are not adopted. Synchronization, integration, and cleanup remain native Git operations.
+It prints the absolute checkout path, the branch, and the shared memory path. Existing paths and conflicting branches are refused, and existing worktrees are not adopted. Synchronization, integration, and cleanup remain native Git operations.
 See ` + "`awf docs effort`" + ` for shared memory and checkout conventions.
 `
 

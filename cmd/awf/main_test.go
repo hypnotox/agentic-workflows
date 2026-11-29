@@ -91,10 +91,10 @@ func TestCommandHelpCarriesContractsGuidesDelegate(t *testing.T) {
 		terms []string
 	}{
 		{[]string{"help", "resolve"}, []string{"globals only", "none", "absolute", "option-like", "numbered references", "description"}},
-		{[]string{"help", "new"}, []string{"never replaces", "index or log", "global topic", "Quote glob"}},
+		{[]string{"help", "new"}, []string{"never replaces", "index or log", "placeholder description", "global topic", "Quote glob", "awf docs adr", "awf docs knowledge"}},
 		{[]string{"help", "effort"}, []string{"primary checkout", ".awf/effort-archive/<slug>", "worktree add", "default"}},
 		{[]string{"effort", "worktree", "add", "--help"}, []string{"committed HEAD", "not copied", "ASCII letter or number", "refused"}},
-		{[]string{"help", "check"}, []string{"decision_status", "topic selectors"}},
+		{[]string{"help", "check"}, []string{"decision_status", "topic selectors", "awf docs knowledge"}},
 	} {
 		code, stdout, stderr := runCLI(t, t.TempDir(), tc.args...)
 		if code != 0 || stderr != "" {

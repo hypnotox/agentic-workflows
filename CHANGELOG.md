@@ -2,6 +2,12 @@
 
 All notable changes to `awf` are documented here, newest first.
 
+## [Unreleased]
+
+### Changed
+
+- Complete command help: `awf help new` states that starter descriptions fail `check` until replaced and that plan and ADR names share the reserved index and log rule; `awf help check` points to `awf docs knowledge`; and `worktree add` help lists its output in printed order.
+
 ## [0.63.0] - 2026-11-15
 
 ### Breaking changes
