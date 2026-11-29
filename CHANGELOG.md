@@ -2,7 +2,7 @@
 
 All notable changes to `awf` are documented here, newest first.
 
-## [Unreleased]
+## [0.64.0] - 2026-11-29
 
 ### Features
 
