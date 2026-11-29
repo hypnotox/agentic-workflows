@@ -10,7 +10,7 @@ paths:
 
 # Knowledge bundle validation
 
-The active [knowledge-bundle decision](../decisions/knowledge-bundle-contract.md) owns the rationale for OKF adoption, required descriptions, optional titles, and separate ADR authority. The [adoption intent](../changes/okf-adoption/intent.md) remains the acceptance reference for maintaining this behavior.
+The active [knowledge-bundle decision](../decisions/knowledge-bundle-contract.md) owns the rationale for OKF adoption, required descriptions, optional titles, and separate ADR authority.
 
 `internal/knowledge` owns read-only recursive Markdown validation beneath `docs/`. `internal/projector.Check` incorporates its repository-relative findings into the existing sorted check report alongside generated-output drift; existing topic-selector validation remains in place. `init`, `render`, and `resolve` do not acquire bundle-wide gates. The scan is independent of Git and network access, accepts absent/empty bundles, and does not follow symlinks.
 

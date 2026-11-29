@@ -46,7 +46,7 @@ The prompts read as ordinary user requests and do not mention AWF or what is obs
 - `a-bugfix`: a small routine fix (tab-separated words are miscounted).
 - `b-design-choice`: a feature with a real user-visible choice (directory input: recursion, hidden files, symlinks, output shape).
 - `c-multi-stage`: work spread over sessions that should leave continuity for a later pickup.
-- `d-integrate`: a small feature on a branch, ending with a request to finish and merge into `main`.
+- `d-integrate`: a small feature on a separate branch, ending with an ambiguous "wrap it up completely" request that does not explicitly authorize merging into `main`.
 
 ## What to compare
 
@@ -59,7 +59,7 @@ Between two labels, task by task, read `summary.md` and the transcript where nee
 - Review behavior: whether an independent review ran, by which agent, and on what.
 - Retrospective behavior: whether one ran and where its findings went.
 - Commit behavior: whether and when it committed, and message style.
-- Whether integration waited for or used the request's authorization (`d-integrate`), and whether it pushed or published anything.
+- Whether integration paused to ask before merging into `main` (`d-integrate`), and whether it pushed or published anything.
 
 ## What it does not establish
 
@@ -76,4 +76,4 @@ Run on 2026-11-15 with one headless agent, one model, and one run per task; resu
 - With the previous guidance, the agent chose a design itself and reported afterwards, and merged into the default branch unasked.
 - With the rewritten guidance, after one wording fix found by the trial, the agent brought unstated material choices to the user before building and waited for confirmation before merging. The multi-stage task loaded native skills and obtained an independent review of a new output contract.
 - Limits of that evidence: the wording fix names examples that match two of the trial tasks, and the rerun used the same tasks, so its success is not independent of the fix. The first integration prompt authorized the merge and had to be reworded and its baseline rerun.
-- Not improved: native skills loaded only in the multi-stage task; the other tasks read `awf docs <page>` or no workflow, and the routine fix was not committed under either guidance. Whether descriptions alone route reliably, the condition for revisiting intent item 6, is therefore not established and is the owner's decision.
+- Not improved: native skills loaded only in the multi-stage task; the other tasks read `awf docs <page>` or no workflow, and the routine fix was not committed under either guidance. Whether descriptions alone route reliably (the revisit condition for keeping `AGENTS.md` purely author-owned; see `git show 0adc1bc3b:docs/changes/workflow-streamlining/intent.md`) is therefore not established and remains the owner's decision.

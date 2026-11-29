@@ -10,7 +10,7 @@ status: stable
 
 ## Context
 
-AWF's topic selectors and decision lifecycle already give repository documents domain-specific meaning, but their metadata lacked a shared interchange contract. The [agreed adoption intent](../changes/okf-adoption/intent.md) establishes the outcome, acceptance criteria, and scope. The implementation now checks that contract without taking ownership of authored content.
+AWF's topic selectors and decision lifecycle already give repository documents domain-specific meaning, but their metadata lacked a shared interchange contract. The originating adoption intent (`git show 0adc1bc3b:docs/changes/okf-adoption/intent.md`) established the outcome and scope; the implementation now checks that contract without taking ownership of authored content.
 
 ## Decision and rationale
 
