@@ -6,7 +6,7 @@ AWF delivers fixed workflow skills and embedded adopter guides. It also routes r
 
 Authors edit `AGENTS.md` directly and may maintain an optional `CLAUDE.md`. AWF neither generates these files nor requires a Markdown layout. Current project knowledge belongs in `docs/topics/`, change definitions in `docs/changes/<slug>/`, plans in `docs/plans/`, and enduring decisions in `docs/decisions/`. These remain author-owned, without generated copies.
 
-AWF generates five workflow skills for each of `.agents/skills/` (serving Codex, Pi, and omp) and `.claude/skills/`, plus its launch infrastructure; `awf docs integration` lists every fixed output and its ownership rules. Workflow pages and both skill directories' bodies share one canonical instruction source.
+AWF generates five workflow skills under both `.agents/skills/` and `.claude/skills/`, plus its launch infrastructure; `awf docs integration` lists every fixed output, its supported harnesses, and its ownership rules. Workflow pages and both skill directories' bodies share one canonical instruction source.
 
 Do not edit generated files as their source. Use the repository's documented AWF runner to refresh and check them; examples use `./awf`:
 

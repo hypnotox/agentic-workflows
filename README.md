@@ -8,7 +8,7 @@ AWF gives coding agents a consistent way of working in your repository. Its work
 
 Installing AWF in a repository gives you:
 
-- five workflow skills, for topics, efforts, changes, ADRs, and completion, under `.agents/skills/` (Codex, Pi, and omp) and `.claude/skills/`, each also readable as `awf docs <page>`;
+- five workflow skills, for topics, efforts, changes, ADRs, and completion, under `.agents/skills/` and `.claude/skills/` (covering Antigravity, Claude Code, Codex, omp, and OpenCode; see `awf docs integration`), each also readable as `awf docs <page>`;
 - `awf resolve <path>...`, which reports the topics in `docs/topics/` whose path selectors match the files an agent will change;
 - `awf check`, which validates the Markdown under `docs/` as an [OKF v0.2](https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md) knowledge bundle, topic selectors, and AWF's generated files, for use in your gate and CI;
 - optional local effort memory for work that spans sessions or handoffs, native Git worktrees for active efforts, and create-only starters for intent, specification, plan, ADR, and topic documents;

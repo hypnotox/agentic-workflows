@@ -6,6 +6,7 @@ All notable changes to `awf` are documented here, newest first.
 
 ### Changed
 
+- List supported harnesses in one place, `awf docs integration`: Antigravity, Codex, omp, and OpenCode read `.agents/skills/`, and Claude Code reads `.claude/skills/`. Pi is no longer listed.
 - Complete command help: `awf help new` states that starter descriptions fail `check` until replaced and that plan and ADR names share the reserved index and log rule; `awf help check` points to `awf docs knowledge`; and `worktree add` help lists its output in printed order.
 
 ## [0.63.0] - 2026-11-15

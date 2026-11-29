@@ -66,11 +66,11 @@ Review the complete diff, especially agent guidance, every retained topic, and d
 
 ## Release-specific changes
 
-### Removed `.pi/skills` output
+### Removed `.pi/skills` output in 0.63
 
-Installations rendered before this output was removed keep marked `.pi/skills/awf-*` files, which `check` reports as unmanaged until removed. Pi and omp read `.agents/skills`. Remove the old copies with `rm -r .pi/skills/awf-*`.
+Installations rendered before this output was removed keep marked `.pi/skills/awf-*` files, which `check` reports as unmanaged until removed. `omp` reads `.agents/skills/` (Pi is no longer a supported harness). Remove the old copies with `rm -r .pi/skills/awf-*`.
 
-### Starter descriptions and resolve references
+### Starter descriptions and resolve references in 0.63
 
 `check` now reports a document under `docs/` whose `description` is still the unedited starter prompt; replace it with a summary of the document. `resolve` prints each referenced topic's description on an indented line under its reference; update anything that parsed the `references` section line by line.
 
