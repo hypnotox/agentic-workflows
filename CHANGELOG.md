@@ -4,6 +4,10 @@ All notable changes to `awf` are documented here, newest first.
 
 ## [Unreleased]
 
+### Features
+
+- Warn on stderr when `awf effort show` reads memory over 60 lines or 6000 bytes, prompting compaction. Standard output and the exit status are unchanged.
+
 ### Changed
 
 - Align the workflow skills with the current agentic-skills and agentic-doctrine: drop the reference to the removed `agentic-subagents` skill; require a retrospective for effort work or a systemic, costly, or unresolved issue, as `agentic-implementing` does, instead of for any resolved misunderstanding; add autonomous and unattended steering beside interactive confirmation; and name `agentic-artifact-design` and `agentic-creative-design` beside `agentic-implementing` for non-code work.

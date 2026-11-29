@@ -261,6 +261,9 @@ func runEffort(root string, args []string, stdout, stderr io.Writer) int {
 		if err != nil {
 			return failure(stderr, err)
 		}
+		if lines, size, oversized := effortfs.MemorySize(body); oversized {
+			fmt.Fprintf(stderr, "warning: memory is %d lines and %d bytes, over the limit of %d lines or %d bytes; compact it before adding more (see `awf docs effort`)\n", lines, size, effortfs.MemoryLineLimit, effortfs.MemoryByteLimit)
+		}
 		fmt.Fprintln(stdout, "memory:", filepathSlash(effortDisplayPath(root, primary, path)))
 		fmt.Fprintln(stdout)
 		if _, err := stdout.Write(body); err != nil {
@@ -507,6 +510,7 @@ Commands:
                  create a default or suffixed implementation worktree
 
 In a Git repository, effort commands use the primary checkout's .awf/efforts, also when run from a linked worktree.
+show prints the memory path, a blank line, and the raw contents. When memory exceeds 60 lines or 6000 bytes it also prints a warning to stderr and still exits 0.
 finish moves the whole effort directory to .awf/effort-archive/<slug> and never replaces an existing archive.
 Create memory with ` + "`awf new effort <slug>`" + `.
 

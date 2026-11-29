@@ -227,3 +227,27 @@ func TestRawMemoryAndExtraFilesSurviveFinish(t *testing.T) {
 		t.Fatalf("archived extra = %v, want %v", archivedExtra, extraBody)
 	}
 }
+
+func TestMemorySize(t *testing.T) {
+	t.Parallel()
+
+	line := []byte("line\n")
+	for _, tc := range []struct {
+		name      string
+		body      []byte
+		lines     int
+		oversized bool
+	}{
+		{"empty", nil, 0, false},
+		{"unterminated final line", []byte("one\ntwo"), 2, false},
+		{"at line limit", bytes.Repeat(line, MemoryLineLimit), MemoryLineLimit, false},
+		{"over line limit", bytes.Repeat(line, MemoryLineLimit+1), MemoryLineLimit + 1, true},
+		{"at byte limit", bytes.Repeat([]byte{'x'}, MemoryByteLimit), 1, false},
+		{"over byte limit", bytes.Repeat([]byte{'x'}, MemoryByteLimit+1), 1, true},
+	} {
+		lines, size, oversized := MemorySize(tc.body)
+		if lines != tc.lines || size != len(tc.body) || oversized != tc.oversized {
+			t.Errorf("%s: MemorySize() = %d lines, %d bytes, oversized %t; want %d, %d, %t", tc.name, lines, size, oversized, tc.lines, len(tc.body), tc.oversized)
+		}
+	}
+}

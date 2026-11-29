@@ -2,6 +2,7 @@
 package effortfs
 
 import (
+	"bytes"
 	_ "embed"
 	"fmt"
 	"os"
@@ -16,6 +17,23 @@ var memoryTemplateSource string
 var memoryTemplate = template.Must(template.New("memory").Parse(memoryTemplateSource))
 
 const memoryName = "memory.md"
+
+// Memory is a compact snapshot; past either limit it is due for compaction.
+const (
+	MemoryLineLimit = 60
+	MemoryByteLimit = 6000
+)
+
+// MemorySize returns a memory body's line and byte counts and whether either
+// exceeds its limit. It measures size only; the contents stay opaque.
+func MemorySize(body []byte) (lines, size int, oversized bool) {
+	lines = bytes.Count(body, []byte{'\n'})
+	if len(body) > 0 && body[len(body)-1] != '\n' {
+		lines++
+	}
+	size = len(body)
+	return lines, size, lines > MemoryLineLimit || size > MemoryByteLimit
+}
 
 // New creates a new active effort and returns the repository-relative path to
 // its memory file.

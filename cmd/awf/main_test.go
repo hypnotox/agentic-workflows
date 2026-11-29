@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"testing"
 
 	awfdocs "github.com/hypnotox/agentic-workflows/internal/docs"
+	"github.com/hypnotox/agentic-workflows/internal/effortfs"
 )
 
 func TestDocsAvailableWithoutProjectStateOrMutation(t *testing.T) {
@@ -92,7 +94,7 @@ func TestCommandHelpCarriesContractsGuidesDelegate(t *testing.T) {
 	}{
 		{[]string{"help", "resolve"}, []string{"globals only", "none", "absolute", "option-like", "numbered references", "description"}},
 		{[]string{"help", "new"}, []string{"never replaces", "index or log", "placeholder description", "global topic", "Quote glob", "awf docs adr", "awf docs knowledge"}},
-		{[]string{"help", "effort"}, []string{"primary checkout", ".awf/effort-archive/<slug>", "worktree add", "default"}},
+		{[]string{"help", "effort"}, []string{"primary checkout", ".awf/effort-archive/<slug>", "worktree add", "default", fmt.Sprintf("exceeds %d lines or %d bytes", effortfs.MemoryLineLimit, effortfs.MemoryByteLimit), "stderr"}},
 		{[]string{"effort", "worktree", "add", "--help"}, []string{"committed HEAD", "not copied", "ASCII letter or number", "refused"}},
 		{[]string{"help", "check"}, []string{"decision_status", "topic selectors", "awf docs knowledge"}},
 	} {
@@ -325,6 +327,18 @@ func TestEffortCLI(t *testing.T) {
 	wantShow := "memory: .awf/efforts/simple/memory.md\n\n" + string(memoryBody)
 	if code != 0 || stdout != wantShow || stderr != "" {
 		t.Fatalf("effort show = code %d, stdout %q, stderr %q, want %q", code, stdout, stderr, wantShow)
+	}
+	// An oversized memory still prints unchanged on stdout and exits 0; the
+	// compaction warning goes to stderr.
+	largeBody := bytes.Repeat([]byte("line\n"), effortfs.MemoryLineLimit+1)
+	if err := os.WriteFile(filepath.Join(root, ".awf", "efforts", "simple", "memory.md"), largeBody, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr = runCLI(t, root, "effort", "show", "simple")
+	wantShow = "memory: .awf/efforts/simple/memory.md\n\n" + string(largeBody)
+	wantWarning := fmt.Sprintf("warning: memory is %d lines and %d bytes, over the limit of %d lines or %d bytes; compact it before adding more (see `awf docs effort`)\n", effortfs.MemoryLineLimit+1, len(largeBody), effortfs.MemoryLineLimit, effortfs.MemoryByteLimit)
+	if code != 0 || stdout != wantShow || stderr != wantWarning {
+		t.Fatalf("oversized effort show = code %d, stdout %q, stderr %q, want stderr %q", code, stdout, stderr, wantWarning)
 	}
 	code, stdout, stderr = runCLI(t, root, "effort", "finish", "simple")
 	if code != 0 || stdout != "archive: .awf/effort-archive/simple\n" || stderr != "" {
