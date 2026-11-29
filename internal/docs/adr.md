@@ -1,8 +1,6 @@
 # Record and maintain decisions
 
-Use this workflow when a consequential choice needs rationale that should outlive the change, or when an existing ADR's decision, status, or authority changes. Routine implementation details need no ADR.
-
-Commands use `./awf`; substitute the repository's AWF runner. Other workflows are cited as `awf docs <page>`, the same text as the skill `awf-<page>`. Use `awf docs changes` for intent, specifications, and plans.
+Use this workflow when a consequential choice needs rationale that should outlive the change, or when an existing ADR's decision, status, or authority changes. Routine implementation details need no ADR. Examples use `./awf` (substitute the repository's runner); a citation like `awf docs <page>` is also skill `awf-<page>` where one exists. Methods named `agentic-…` come from the required `agentic-skills` package.
 
 ## Record the decision
 
@@ -12,13 +10,13 @@ From the checkout that owns the decision:
 ./awf new adr <decision-slug>  # docs/decisions/<decision-slug>.md, pending/draft
 ```
 
-Use one record per coherent decision area, splitting choices with independent reasons to change. Record the choice, its scope, the evidence, and the rationale worth keeping. An ADR is not a specification summary: reference the originating intent or specification and related active decisions instead of copying requirements, or state the basis briefly when none exists. Follow `awf docs knowledge` for metadata and replace starter prompts.
+Use one record per coherent decision area, splitting choices with independent reasons to change. Use `agentic-artifact-design` for substantial records, follow `awf docs knowledge` for metadata, and replace starter prompts. Record the choice, scope, evidence, and lasting rationale so the record stands on its own; link related active ADRs and topics rather than copying requirements or implementation inventories. Working intents and specs are usually retired at completion, so convert any link to one into a commit pointer (`git show <commit>:<path>`) when it is retired.
 
-Independent review of a new or revised decision is warranted in the situations listed in `agentic-reviewing`, from the required agentic-skills package, under "When independent review is warranted"; routine corrections need none. That skill owns how the review is done and names the reviewer for a decision record. Assess fit to the agreed outcome and constraints, the rationale, and consistency with active authority; an applicable direction or definition review can cover this. Address material findings before dependent work.
+When `agentic-reviewing`'s review trigger applies ("When independent review is warranted"—read it before deciding), obtain independent review of the record as that skill routes it; routine corrections need none. Assess fit to the agreed outcome and constraints, rationale, conciseness and single ownership, and consistency with active authority. An applicable direction review can cover this; address material findings before dependent work.
 
 ## Maintain decision authority
 
-Records under `docs/decisions/` carry two hand-maintained fields, updated together:
+Records under `docs/decisions/` carry two hand-maintained fields updated together:
 
 | `decision_status` | `status` | Authority |
 |---|---|---|
@@ -26,14 +24,12 @@ Records under `docs/decisions/` carry two hand-maintained fields, updated togeth
 | `accepted` | `draft` | Agreed, but not yet fully in effect. |
 | `active` | `stable` | Governs the repository; applicable implementation has been verified. |
 
-`decision_status` owns the state; `status` is its OKF representation. Record only agreement and implementation that actually happened; never invent acceptance. A decision may become accepted and active in the same change. `awf check` rejects missing or inconsistent pairs but never infers agreement or promotes a decision. To migrate a legacy `status: pending|accepted|active` field, follow `awf docs migrate`.
+`decision_status` owns the state; `status` is its OKF representation. Record only agreement and verified implementation that actually happened—never invent acceptance. A decision may move from `pending` to `active` in the same change. `awf check` rejects missing or inconsistent pairs; migrate legacy `status: pending|accepted|active` fields via `awf docs migrate`.
 
-Keep all records together in `docs/decisions/` and find relevant ones through topics and ordinary inspection. Topics state current implications and link to active ADRs for enduring choices.
+Keep all records in `docs/decisions/` and link active ADRs from relevant topics (`awf docs topics`). When authority changes:
 
-Before implementation changes an active decision, identify the affected ADRs and their intended replacements, even when the conflict surfaces after work began. Pending and accepted records do not displace active authority: an accepted replacement guides implementation while the predecessor's still-governing commitments remain in effect.
-
-For substantive supersession, prefer replacing the containing record, even when only part changes. Restate the resulting decisions in independently understandable ADRs, carrying still-binding commitments forward with their original meaning and marking which are inherited and which are new.
-
-Retire a predecessor only when each commitment it still holds has an active home and the accepted changes are in effect and verified. After retirement, every still-binding decision has exactly one authoritative active home. Do activation, retirement, and reference updates in one coherent change, pointing surviving references, including topic links, to the replacements, or to a committed version such as `git show <commit>:docs/decisions/<slug>.md` for history. A predecessor that no longer governs anything can be deleted; Git keeps its history.
-
-Ordinary corrections need no new ADR, but no revision or deletion may discard a binding commitment without a surviving home. Retire withdrawn records and decisions that no longer apply.
+- Identify affected active ADRs and intended replacements before changing an active decision, even if the conflict surfaces mid-work.
+- Pending and accepted records do not displace active authority until implementation is verified and the replacement is activated; an accepted replacement guides its own implementation meanwhile.
+- For substantive supersession, prefer replacing the containing record with an independently understandable ADR, marking inherited versus new commitments.
+- Retiring a record means deleting it; Git keeps history. Retire a predecessor only once every still-binding commitment has an active home and verified implementation. Perform activation, retirement, and reference/topic link updates in one coherent change (use `git show <commit>:docs/decisions/<slug>.md` for history pointers).
+- Ordinary corrections need no new ADR, but never drop a binding commitment without a surviving home. Retire withdrawn or obsolete records.

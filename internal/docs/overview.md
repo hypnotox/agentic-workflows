@@ -28,7 +28,7 @@ awf docs knowledge    author the OKF bundle, metadata, indexes, and logs under d
 awf docs agents       author concise repository instructions and optional Claude support
 awf docs topics       find, read, and maintain the topics that apply to the paths you work on
 awf docs effort       keep continuity across stages and sessions, decide on a worktree, and hand off
-awf docs changes      settle a material choice with the user before planning, and write intent, specification, or plan
+awf docs changes      settle a material choice before planning, and write intent, specification, or plan
 awf docs adr          record consequential decisions and maintain their authority and lifecycle
 awf docs completion   verify and commit each unit, review the result, confirm before publishing, and finish work
 ```
@@ -37,4 +37,4 @@ Use the completion workflow during implementation for verification and commit ca
 
 Guides are embedded in the binary and can be read before installation, without Git, repository sources, or network access. Reading them does not initialize, render, repin, or otherwise modify a repository. The workflows they describe require the [agentic-skills](https://github.com/hypnotox/agentic-skills) package for their methods; AWF does not install it. Navigate with `awf docs ...`; their canonical Markdown lives under `internal/docs/` in AWF's repository, not in an adopter checkout.
 
-Use `awf new` for create-only starters. Tracked documents are created in the caller's checkout; effort commands share primary-checkout memory when invoked from linked Git checkouts. Documents and their relationships are optional and author-owned, not derived or synchronized by AWF. Effort contents remain opaque local state. See `awf docs effort` for worktree naming and continuity.
+Use `awf new` for create-only starters. Tracked documents are created in the caller's checkout; effort commands share primary-checkout memory when invoked from linked Git checkouts. Documents and their relationships are optional and author-owned, not derived or synchronized by AWF. Effort contents remain opaque local state. See `awf docs effort` for worktrees and continuity.

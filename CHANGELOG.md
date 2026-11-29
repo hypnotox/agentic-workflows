@@ -6,6 +6,10 @@ All notable changes to `awf` are documented here, newest first.
 
 ### Changed
 
+- Align the workflow skills with the current agentic-skills and agentic-doctrine: drop the reference to the removed `agentic-subagents` skill; require a retrospective for effort work or a systemic, costly, or unresolved issue, as `agentic-implementing` does, instead of for any resolved misunderstanding; add autonomous and unattended steering beside interactive confirmation; and name `agentic-artifact-design` and `agentic-creative-design` beside `agentic-implementing` for non-code work.
+- Shorten the workflow skills by about a sixth and their descriptions to selection cues of 20 to 35 words. `awf-completion` now applies to every change to tracked files, including small fixes, and to any push, pull request, merge, tag, or release, and the `docs agents` example routing sentence tells agents to load applicable skills; adopters may update their `AGENTS.md` sentence to match.
+- Reorder the completion workflow into execution order. Working intents, specifications, and plans are now deleted by default once result review findings are addressed and their lasting requirements have moved to topics or ADRs, and a pull request handoff keeps its branch, worktree, and effort until merged.
+- Keep effort memory a compact snapshot that is rewritten and pruned in place, with completed work in Git, settled agreements in tracked documents, and retrospective events in `notes.md`. The memory starter records the worktree choice and base branch, and worktree synchronization compares the effort branch with its recorded base branch instead of the primary checkout's current HEAD.
 - List supported harnesses in one place, `awf docs integration`: Antigravity, Codex, omp, and OpenCode read `.agents/skills/`, and Claude Code reads `.claude/skills/`. Pi is no longer listed.
 - Complete command help: `awf help new` states that starter descriptions fail `check` until replaced and that plan and ADR names share the reserved index and log rule; `awf help check` points to `awf docs knowledge`; and `worktree add` help lists its output in printed order.
 

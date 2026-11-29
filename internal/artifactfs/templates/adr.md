@@ -12,7 +12,7 @@ Adapt or omit sections. Remove prompts and content that does not help this docum
 
 ## Context
 
-Explain the problem, relevant constraints, and evidence that makes this choice necessary. Reference the originating intent or specification when applicable.
+Explain the problem, relevant constraints, and evidence that makes this choice necessary, so the record stands on its own after working change documents are retired.
 
 ## Decision and rationale
 

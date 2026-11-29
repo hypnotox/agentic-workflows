@@ -8,7 +8,7 @@ Keep the product direct and small: no policy engines, replacement configuration 
 
 Use `./x` during development: it runs the checkout source. The root `./awf` wrapper intentionally exercises the released bootstrap path and may run a different version.
 
-This repository uses the AWF workflow skills, each also readable as `./x docs <page>`; at the start of work, run `./x resolve` with the repository-relative paths you will change and read every returned topic. When authoring Markdown under `docs/`, follow the shared contract in `./x docs knowledge`.
+This repository uses the AWF workflow skills (also readable as `./x docs <page>`): at the start of work, run `./x resolve` with the repository-relative paths you will change and read every returned topic; load applicable `awf-*` skills as work enters their scope—including `awf-completion` for every change to tracked files, even small fixes. When authoring Markdown under `docs/`, follow the shared contract in `./x docs knowledge`.
 
 Use Conventional Commits with one concern per commit. Keep related implementation, tests, and documentation together. All projected content belongs in embedded template/source files, not Go string literals. Edit the owning sources and run `./x render && ./x check`; do not edit generated skills or infrastructure directly. `AGENTS.md`, optional `CLAUDE.md`, and topics are author-owned.
 

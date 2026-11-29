@@ -1,19 +1,19 @@
 # Effort: {{.}}
 
-Adapt or omit sections. Remove prompts and content that does not help this document serve its purpose.
-
-## Current checkpoint
-
-Summarize current progress, verification results, and remaining uncertainty. Replace stale state rather than appending a log.
+Keep this line: this file is a compact live snapshot, rewritten in place. Prune completed steps, old commit lists, and agreements once a tracked document holds them. Replace the section prompts.
 
 ## Next action
 
-Name the immediate continuation and anything genuinely blocking it, not the entire remaining plan.
+Immediate next step and any active blocker.
+
+## Current checkpoint
+
+Current state, remaining stages in a few lines (or a link to the plan), open verification, review findings not yet applied, and remaining uncertainty.
 
 ## Locations and artifacts
 
-Record actual checkout locations and reference change definitions, plans, ADRs, and relevant work products.
+Checkout path, worktree choice (and reason), base branch, and links to active tracked documents (intent, spec, plan, ADRs).
 
-## Continuation context
+## Agreements without a tracked home
 
-Retain consequential requirements, agreements, and findings needed to continue that are not recorded elsewhere. Record consequential operator decisions, requirements, corrections, and constraints promptly; preserve verbatim excerpts when exact wording matters to scope, meaning, or authority. Distinguish proposals from agreements and operator statements from agent interpretation, and link useful evidence. When refreshing this checkpoint, retain still-binding agreements until another authoritative home preserves them, then reference it. Keep retrospective details in notes.md.
+Still-binding operator decisions and constraints, quoted verbatim only where exact wording governs scope or authority. Retrospective events and friction go in `notes.md`, not here.

@@ -1,51 +1,33 @@
 # Working with topics
 
-Use this workflow at the start of work in a repository and when work moves to new paths, to find and read the knowledge that applies, and when implementation changes facts a topic states. Once the context is known, reuse it for the task instead of resolving before every edit.
+Use this workflow at the start of work, when moving to new paths, and when implementation changes facts a topic states. Reuse read context during the task instead of resolving before every edit. Examples use `./awf` (substitute the repository's runner); a citation like `awf docs <page>` is also skill `awf-<page>` where one exists.
 
-Commands use `./awf`; substitute the repository's AWF runner. Other workflows are cited as `awf docs <page>`, the same text as the skill `awf-<page>`.
-
-Each non-reserved `docs/topics/**/*.md` file is a topic: one body of current project guidance plus the path selectors that make it relevant. Other Markdown under `docs/`, such as plans and decisions, is not a topic. Follow `awf docs knowledge` for shared metadata.
+Each non-reserved `docs/topics/**/*.md` file is a topic: current project guidance plus repository-relative `paths` selectors. Other Markdown under `docs/` is not a topic. Follow `awf docs knowledge` for shared metadata.
 
 ## Find applicable context
 
 ```sh
-./awf resolve                                   # global topics only
+./awf resolve                                    # global topics only
 ./awf resolve internal/projector/new-file.go docs/future.md
 ```
 
-Pass the repository-relative paths you will work on; they need not exist. The report lists global topics, then each path's matches as numbered references, then each number's source file with its description beneath it. Read every referenced source once. A path with no specific topic reports `none`, which is not an error; `awf help resolve` gives the output and argument rules. Routing shows matches for the paths you chose, not that documentation is complete, accurate, or fresh.
+Pass the repository-relative paths you will work on (they need not exist). Read every referenced source once. A path with no specific topic reports `none`, which is not an error; `awf help resolve` owns argument and output rules. Routing shows selector matches, not that documentation is complete, accurate, or fresh.
 
-## Create and author a topic
+## Create and maintain topics
 
-Create a topic with an ID, which may be nested, and at least one selector. Quote globs so the shell does not expand them:
+Create a topic with a (possibly nested) ID and at least one quoted selector, or write the file directly with `type`, `description`, and `paths` frontmatter:
 
 ```sh
 ./awf new topic projection 'internal/projector/**' 'cmd/awf/*'
 ```
 
-You may also write the file directly:
+Selectors are positive and repository-relative (`*` within one component, `**` across directories). The exact sole selector `paths: ['**']` declares a global topic reported by every `resolve`. `awf help new` owns ID and selector rules.
 
-```markdown
----
-type: Project Topic
-title: Projection
-description: Current projection behavior, ownership boundaries, and change guidance.
-paths:
-  - 'internal/projector/**'
-  - 'cmd/awf/*'
----
+Use `agentic-artifact-design` (from the required `agentic-skills` package) when creating or substantially revising a topic:
 
-# Projection
-```
+- Write a one-line `description` showing how the topic relates to a reader's change (`resolve` prints it under each reference).
+- Lead with purpose, then current behavior, ownership boundaries, and practical constraints that matter to future changes.
+- Keep change and verification guidance beside its facts, and link active ADRs instead of repeating their rationale. When referencing code or tests beside a claim, state what they actually establish.
+- Update affected topics when implementation changes their facts; remove obsolete advice and consolidate drift instead of accumulating file inventories, chronology, claim IDs, proof markers, backlink registries, or pitfalls lists.
 
-Selectors are relative to the repository root, not the topic's directory. `*` matches within one path component and `**` across directories. Selectors are positive only; several topics may match one path. The exact sole selector `paths: ['**']` makes a global topic that every `resolve` reports. `awf help new` gives the ID and selector rules.
-
-`resolve` prints the description under each reference, so write one line that tells a reader whether the topic matters to their change. Begin the body with a focused purpose, then current behavior, ownership boundaries, and relationships that matter to future changes, then constraints and practical implications. Prefer useful orientation to an exhaustive inventory, keep change and verification guidance near its facts, and link active ADRs instead of repeating their rationale. Remove prompts and anything that does not serve the topic.
-
-## Maintain current knowledge
-
-Update affected topics when implementation changes their facts or instructions; active ADRs keep enduring choices and rationale. Add source, test, or verification references beside important claims when they materially reduce lookup effort, stating what they actually show; a link alone proves nothing.
-
-Remove obsolete advice and consolidate stale or redundant guidance instead of accumulating chronology, claim IDs, proof markers, backlink registries, or a pitfalls list. Topics keep the resulting current guidance, not implementation findings.
-
-Topics are author-owned and are not copied into generated files. After editing one, run `./awf check`, which validates topic selectors and the knowledge bundle, and commit the topic with the change it describes.
+Topics are author-owned. After editing, run `./awf check` and commit the topic with the change it describes.

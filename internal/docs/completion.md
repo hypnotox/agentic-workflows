@@ -1,61 +1,61 @@
 # Complete and integrate work
 
-Use this workflow throughout implementation, not only at the end: to verify and commit each coherent unit, review the result, and before reporting completion, integrating, publishing, or cleaning up. It applies with or without an effort, change documents, or a worktree.
+Use this workflow for every change to tracked files—code, docs, or assets, including small fixes—and for any push, pull request, merge, tag, or release, with or without an effort, change documents, or a worktree. Its sections run in order; verify and commit repeat per unit. If an unsettled material or structural choice surfaces mid-work, settle it under `awf docs changes` before building on it.
 
-Commands use `./awf`; substitute the repository's AWF runner. Other workflows are cited as `awf docs <page>`, the same text as the skill `awf-<page>`. Methods named `agentic-…` come from the required agentic-skills package: this workflow says where in the work they apply, and the method says how, including when independent review is warranted. `agentic-implementing` owns implementing, verifying, result review, and work-history review.
+Examples use `./awf` (substitute the repository's runner); a citation like `awf docs <page>` is also skill `awf-<page>` where one exists. Methods named `agentic-…` come from the required `agentic-skills` package: the applicable task skill—`agentic-implementing` by default, `agentic-artifact-design` or `agentic-creative-design` for standalone documents, assets, or visual work—owns execution, verification, and result review; `agentic-implementing` owns retrospectives; `agentic-reviewing` owns the review trigger ("When independent review is warranted"—read it before deciding whether review applies), reviewer selection, briefing, reuse, and fallback.
 
-The coordinating agent owns commits, review of the combined result, integration, and cleanup; delegated agents return their work, checks, and findings within their brief. When delegating, choose each agent's model and reasoning effort to fit the judgment that piece of work needs, as `agentic-subagents` describes: gathering evidence usually needs less capability than deciding on it.
-
-## Review cues
-
-The review cues are the situations listed in `agentic-reviewing` under "When independent review is warranted"; read that list before deciding. `agentic-reviewing` owns it, together with choosing the reviewer, briefing, reuse, and fallback. Give the reviewer the target and its basis, not your conclusion.
+The coordinating agent owns commits, combined review, integration, and cleanup; delegates return work, checks, and findings within their brief.
 
 ## Verify each coherent unit
 
-Before implementation relies on a code structure that meets the review cues, review it under `awf docs changes`, reusing earlier review of a settled design.
-
-Compare the result with the agreed outcome and success criteria, from the intent, specification, and ADRs when they exist, not only the plan's steps. Verify meaningful behavior and contracts with checks that tolerate incidental changes, keeping checks that catch real defects. Inspect the combined diff and update affected documentation and topics.
-
-When the result would materially deviate from the agreed outcome, such as an unmet requirement, changed scope, or different user-visible behavior, stop dependent work and bring the deviation to the user with the options. Record what is agreed in its authoritative home; never rewrite the agreed outcome or criteria to match the implementation.
-
-With an effort, update its memory with evidence, unmet criteria, deviations, and the next action, referencing documents rather than copying them.
-
-## Commit verified units
-
-By default, commit each verified, coherent unit without waiting to be asked; repository and user instructions override this. Commits land on the current branch of the checkout doing the work. Committing does not include pushing, opening a pull request, or merging.
-
-A small change is normally one commit. For larger work, commit units as they finish, usually at phase boundaries, not all at the end. Keep related implementation, tests, and documentation together. If committing is blocked, report what remains uncommitted and why.
-
-## Review the result
-
-When the review cues apply, obtain independent review of the actual result before reporting completion or integrating, reusing directly applicable review. Review against the agreed outcome, constraints, and project guidance, with lenses relevant to the work. Include affected documentation, also documents that were not edited, checking claims against the delivered behavior, the agreed outcome, and active decisions; resolve conflicts with authoritative agreements instead of rewriting them. Address material findings and refresh affected verification.
-
-## Report
-
-Report what was checked, what that evidence establishes, what remains unassessed, uncertain, or unmet, and material deviations. Say when a required review could not be independent, and why.
+- Verify actual output against agreed outcomes and criteria (from intent, spec, and ADRs when present, not only plan steps) and update affected topics (`awf docs topics`).
+- On a material deviation from the agreed outcome (unmet requirement, changed scope, or different user-visible behavior), stop dependent work, present options to the user (a delegate returns it to its parent), and record any agreed change in its authoritative home—never rewrite criteria to fit implementation.
+- With an effort, rewrite `memory.md` in place as a compact live snapshot (`awf docs effort`).
 
 ## Reconcile documents
 
-Use `awf docs adr` for affected decision records; lasting choices belong in ADRs and current guidance in topics. Keep each change definition and plan only while it serves implementation, verification, review, handoff, or a maintained reference. Before removing one, preserve still-needed requirements and knowledge elsewhere; an ADR does not replace a behavior specification. Repair surviving links with replacements or a committed reference such as `git show <commit>:<path>`.
+Before the final commit and result review, so the delivered state is reviewed together:
+
+- Activate verified `accepted` ADRs (`active`/`stable`), retire superseded predecessors, and update links (`awf docs adr`).
+- Give still-needed requirements and knowledge from working intents, specs, and plans that will be retired a home in topics (current behavior) or ADRs (rationale), leaving the working documents intact as the review basis.
+- Check edited and affected topics and docs for bloat, stale claims, file inventories, or duplicated ADR rationale (`agentic-artifact-design`).
+
+## Commit verified units
+
+By default, commit each verified, coherent unit on the current branch without waiting to be asked (repo and user instructions override). Small changes are normally one commit; larger work commits coherent units as they finish, keeping code, tests, and docs together. Committing excludes pushing, opening a PR, and merging. If blocked, report what remains uncommitted and why.
+
+## Review the result
+
+When `agentic-reviewing`'s review trigger applies, obtain independent review of the actual result before integrating or reporting completion. Brief the agreed outcome with the intent, spec, and active ADRs as its basis, and include affected docs—also untouched docs whose claims the change affects—checking accuracy, single ownership, and absence of bloat. Address material findings and refresh affected checks and commits.
+
+## Retire working documents
+
+Once the result is verified and any review's material findings are addressed, delete working change intents, specs, and plans by default (Git keeps history), repairing surviving links with replacements or `git show <commit>:<path>`, then commit. Keep one only when it is intentionally maintained as a live reference.
 
 ## Integrate and publish
 
-Confirm with the user before pushing, opening a pull request, tagging, or releasing, and before merging into the default branch, unless the request already authorized that step. These steps are visible outside the checkout or hard to undo. While a step awaits confirmation, finish and report everything that does not depend on it, and leave the worktree and branch in place. A retrospective waits for a merge the task is expected to perform, so it covers the integration; if the merge is declined or deferred, run it then.
+Confirm with the user before pushing, opening a PR, tagging, releasing, or merging into the default branch unless the request or repository instructions explicitly authorized that step. While awaiting confirmation, finish and report everything independent of that step, leaving the branch, worktree, and effort in place.
 
-Integrate with native Git under the repository's conventions; AWF does not integrate. With a worktree, integrate and clean up from the primary checkout as `awf docs effort` describes. Afterwards, confirm verification covers the combined result in the target checkout, refreshing checks affected by divergence or conflict resolution, and reconcile affected ADR and topic links.
+Integrate with native Git under repo conventions (for a worktree, into its recorded base branch from the primary checkout; `awf docs effort`), then verify the combined result in the target checkout and repair any affected ADR or topic links.
 
 ## Retrospective
 
-A retrospective is required when the work used an effort or met a meaningful issue, such as a failed approach, a misunderstanding, a user correction, or friction with tools or guidance, even if resolved. Routine effort-free changes need none. This applies the retrospective rule in `agentic-implementing`, which owns how to run it and when to make it independent; in AWF, an effort marks long-running or multi-stage work.
+Required when the work used an effort (AWF's marker for long-running or multi-stage work) or hit a systemic, costly, or unresolved issue per `agentic-implementing`; routine effort-free changes and isolated, cleanly resolved misunderstandings need none.
 
-Run it once verification, review findings, documentation, and any integration within the task are reconciled, before the final report and cleanup; a merge awaiting confirmation in the task comes first, while a pull request handoff does not wait for its later merge. Supply the history as evidence: effort memory and notes, decisions, review findings, and verification and integration outcomes. Report material findings to the user, including resolved issues worth tracking.
+Run it once verification, review findings, documents, and any in-task merge are reconciled—not waiting for a later pull request merge—and before cleanup and the final report. While an in-task merge awaits confirmation, wait for the answer first. Supply `notes.md`, Git history, tracked documents, review, verification, and integration outcomes, and any open state in `memory.md`.
 
-Put a reusable lesson in the most specific topic under `awf docs topics`; topics hold current guidance, not incident history. Surface substantial follow-up instead of silently expanding the task, and track it in repository issues; effort notes are local.
+Route reusable subsystem lessons to the most specific topic (`awf docs topics`). Fix recurring guidance friction at its authoritative source when authorized and in scope; otherwise recommend the fix. Surface substantial follow-up to the user, creating issues or other external records only when authorized.
 
 ## Clean up
 
-When all of the above is done and the work is integrated or the user has said to discard it, remove any worktree and branch with Git, and archive effort memory from the primary checkout:
+Once integrated or discarded by the user, remove any worktree and branch with Git and archive effort memory from the primary checkout:
 
 ```sh
 ./awf effort finish <slug>
 ```
+
+On a PR handoff awaiting external review or merge, leave the branch, worktree, and active effort in place unless repo or user instructions say otherwise.
+
+## Report
+
+Follow the applicable task skill's reporting contract (`agentic-implementing`'s when it has none), including any non-independence disclosure, retrospective findings worth noting, and open confirmations.
