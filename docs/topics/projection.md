@@ -4,7 +4,7 @@ title: Projection and ownership
 description: Fixed generated outputs, canonical embedded guidance, ownership markers, and render/check boundaries.
 paths:
   - 'internal/projector/**'
-  - 'internal/docs/docs.go'
+  - 'internal/docs/*.go'
   - 'internal/docs/overview.md'
   - 'internal/docs/integration.md'
   - 'internal/docs/migrate.md'
