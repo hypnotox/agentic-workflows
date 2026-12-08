@@ -28,4 +28,4 @@ Link relevant authority and explain intended supersession, including where retai
 
 ## Material alternatives
 
-Record the credible alternatives actually considered; a second option is not required.
+Record the credible alternatives actually considered and why they were not chosen; a second option is not required.

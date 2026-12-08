@@ -1,6 +1,6 @@
 # Working with topics
 
-Use this workflow at the start of work, when moving to new paths, and when implementation changes facts a topic states. Reuse read context during the task instead of resolving before every edit. Examples use `./awf` (substitute the repository's runner); a citation like `awf docs <page>` is also skill `awf-<page>` where one exists.
+Use this workflow at the start of work, when moving to new paths, and when implementation changes facts a topic states or introduces an area that needs a new topic. Reuse read context during the task instead of resolving before every edit. Examples use `./awf` (substitute the repository's runner); each `awf-<page>` skill is also readable via `./awf docs <page>`.
 
 Each non-reserved `docs/topics/**/*.md` file is a topic: current project guidance plus repository-relative `paths` selectors. Other Markdown under `docs/` is not a topic. Follow `awf docs knowledge` for shared metadata.
 
@@ -23,7 +23,7 @@ Create a topic with a (possibly nested) ID and at least one quoted selector, or 
 
 Selectors are positive and repository-relative (`*` within one component, `**` across directories). The exact sole selector `paths: ['**']` declares a global topic reported by every `resolve`. `awf help new` owns ID and selector rules.
 
-Use `agentic-artifact-design` (from the required `agentic-skills` package) when creating or substantially revising a topic:
+Apply `agentic-artifact-design` (from the required `agentic-skills` package) when creating or editing a topic:
 
 - Write a one-line `description` showing how the topic relates to a reader's change (`resolve` prints it under each reference).
 - Lead with purpose, then current behavior, ownership boundaries, and practical constraints that matter to future changes.

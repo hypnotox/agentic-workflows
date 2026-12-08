@@ -19,7 +19,7 @@ Do not edit generated files as their source. Use the repository's documented AWF
 
 ## Discover guides
 
-Read the workflow relevant to the task, through native AWF skills or the CLI; the skill `awf-<page>` carries the same text as `awf docs <page>`, and its description says when to use it. Reuse established guidance rather than reloading it before every action:
+Load the native `awf-<page>` skill relevant to the task when available, or read `./awf docs <page>` through the CLI; both carry the same workflow text, and skill descriptions say when each applies. Reuse established guidance rather than reloading it before every action:
 
 ```text
 awf docs integration  adopt AWF, update versions, connect repository automation, or repair integration
@@ -37,4 +37,4 @@ Use the completion workflow during implementation for verification and commit ca
 
 Guides are embedded in the binary and can be read before installation, without Git, repository sources, or network access. Reading them does not initialize, render, repin, or otherwise modify a repository. The workflows they describe require the [agentic-skills](https://github.com/hypnotox/agentic-skills) package for their methods; AWF does not install it. Navigate with `awf docs ...`; their canonical Markdown lives under `internal/docs/` in AWF's repository, not in an adopter checkout.
 
-Use `awf new` for create-only starters. Tracked documents are created in the caller's checkout; effort commands share primary-checkout memory when invoked from linked Git checkouts. Documents and their relationships are optional and author-owned, not derived or synchronized by AWF. Effort contents remain opaque local state. See `awf docs effort` for worktrees and continuity.
+Use `awf new` for create-only starters. Tracked documents are created in the caller's checkout; effort commands share primary-checkout memory when invoked from linked Git checkouts. Documents and their relationships are optional and author-owned, not derived or synchronized by AWF. Effort contents remain opaque local state. See `awf-effort` for worktrees and continuity.

@@ -2,7 +2,7 @@
 
 Ordinary Markdown recursively under `docs/` forms an [Open Knowledge Format (OKF) v0.2](https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md) knowledge bundle. This includes manually authored files and document kinds AWF does not create. Documents remain author-owned. Root README and agent instructions, generated skills, AWF's internal guides, and local effort memory are outside the bundle.
 
-Use this guide for the shared metadata and reserved-file contract. Use `awf docs topics` for routing, `awf docs changes` for change definitions and plans, and `awf docs adr` for decision authority. Use `awf docs integration` for installation and `awf docs migrate` for upgrading documents written before this contract.
+Use this guide for the shared metadata and reserved-file contract. Use `awf-topics` for routing, `awf-changes` for change definitions and plans, and `awf-adr` for decision authority (each also readable via `awf docs <page>`). Use `awf docs integration` for installation and `awf docs migrate` for upgrading documents written before this contract.
 
 ## Concept metadata
 
@@ -59,7 +59,7 @@ Neither reserved file is required. Headings with no entries may represent an emp
 
 ## Check the bundle
 
-Run `awf check` from the repository root. It reports repository-relative structural findings alongside existing generated-output checks and retains topic-selector validation. Every non-reserved Markdown file under the conventional ADR location, `docs/decisions/`, additionally requires the consistent, explicit state pair defined by `awf docs adr`. This check is location-bound: a custom type does not opt a decision record out, and an Architecture Decision type elsewhere does not opt a file in. Reserved files are exempt.
+Run `awf check` from the repository root. It reports repository-relative structural findings alongside existing generated-output checks and retains topic-selector validation. Every non-reserved Markdown file under the conventional ADR location, `docs/decisions/`, additionally requires the consistent, explicit state pair defined by `awf-adr`. This check is location-bound: a custom type does not opt a decision record out, and an Architecture Decision type elsewhere does not opt a file in. Reserved files are exempt.
 
 The checker rejects missing or malformed concept frontmatter, missing/blank/non-string type or description, a description left as the unedited starter prompt, invalid reserved-file structure, and missing/invalid/inconsistent ADR state pairs. An absent or empty `docs/` is valid.
 

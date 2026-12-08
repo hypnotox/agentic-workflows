@@ -59,7 +59,7 @@ chmod +x .githooks/pre-commit
 git config core.hooksPath .githooks
 ```
 
-Preserve unrelated hook behavior and existing `core.hooksPath` configuration. The repository owns hooks, CI, gates, commit conventions, and Git configuration; AWF does not install, activate, edit, or remove hooks. The completion workflow (`awf docs completion`) owns the default cadence of agent commits.
+Preserve unrelated hook behavior and existing `core.hooksPath` configuration. The repository owns hooks, CI, gates, commit conventions, and Git configuration; AWF does not install, activate, edit, or remove hooks. The completion workflow (`awf-completion`, also `./awf docs <page>`) owns the default cadence of agent commits.
 
 ## Update the pinned release
 
@@ -80,6 +80,6 @@ The target renderer rewrites the committed bootstrap pin and `.awf/VERSION`, whi
 
 ## Repair and confirm
 
-Use the reported path and diff to distinguish stale marked output (render it), unmarked collisions (reconcile ownership), retired marked files (delete or unmark deliberately), and invalid knowledge metadata, reserved files, or topic selectors (fix their authored source using `awf docs knowledge` and `awf docs topics`). A missing or stale version record is generated drift, repaired by render—not a request to configure AWF. A migration error naming a retired `.awf` location means an older installation remains; see `awf docs migrate`.
+Use the reported path and diff to distinguish stale marked output (render it), unmarked collisions (reconcile ownership), retired marked files (delete or unmark deliberately), and invalid knowledge metadata, reserved files, or topic selectors (fix their authored source using `awf docs knowledge` and `awf-topics`). A missing or stale version record is generated drift, repaired by render—not a request to configure AWF. A migration error naming a retired `.awf` location means an older installation remains; see `awf docs migrate`.
 
 For incomplete integration, inspect repository gates, CI, hook scripts, executable modes, and effective hook configuration; AWF does not assess them.

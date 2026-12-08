@@ -8,7 +8,7 @@ Keep the product direct and small: no policy engines, replacement configuration 
 
 Use `./x` during development: it runs the checkout source. The root `./awf` wrapper intentionally exercises the released bootstrap path and may run a different version.
 
-This repository uses the AWF workflow skills (also readable as `./x docs <page>`): at the start of work, run `./x resolve` with the repository-relative paths you will change and read every returned topic; load applicable `awf-*` skills as work enters their scope—including `awf-completion` for every change to tracked files, even small fixes. When authoring Markdown under `docs/`, follow the shared contract in `./x docs knowledge`.
+This repository uses the AWF workflow skills (or `./x docs <page>` when native skills are unavailable): at the start of work, run `./x resolve` with the repository-relative paths you work on and read every returned topic; load applicable `awf-*` skills as work enters their scope—including `awf-completion` for every change to tracked files, even small fixes. When authoring Markdown under `docs/`, follow the shared contract in `./x docs knowledge`.
 
 Use Conventional Commits with one concern per commit. Keep related implementation, tests, and documentation together. All projected content belongs in embedded template/source files, not Go string literals. Edit the owning sources and run `./x render && ./x check`; do not edit generated skills or infrastructure directly. `AGENTS.md`, optional `CLAUDE.md`, and topics are author-owned.
 
@@ -27,5 +27,5 @@ Use Conventional Commits with one concern per commit. Keep related implementatio
 - `internal/docs/`: canonical adopter guides and shared workflow instructions.
 - `internal/docs/migrate.md` (`./x docs migrate`): conversion of older installations.
 - `docs/topics/`: path-routed current implementation knowledge.
-- `docs/changes/`, `docs/plans/`, `docs/decisions/`: authored change definitions, implementation routes, and enduring decisions when useful; see `./x docs changes` and `./x docs adr`.
+- `docs/changes/`, `docs/plans/`, `docs/decisions/`: authored change definitions, implementation routes, and enduring decisions when useful; see `awf-changes` and `awf-adr`.
 - `CHANGELOG.md`: release history.
