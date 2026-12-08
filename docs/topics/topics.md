@@ -3,6 +3,7 @@ type: Project Topic
 title: Topic routing
 description: Topic source loading, selector semantics, resolve output, and create-only topic ownership.
 paths:
+  - 'cmd/awf/**'
   - 'docs/topics/**'
   - 'internal/artifactfs/**'
   - 'internal/projector/source.go'

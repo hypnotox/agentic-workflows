@@ -3,6 +3,7 @@ type: Project Topic
 title: Effort memory and change documents
 description: Local continuity, create-only document starters, and canonical workflow ownership.
 paths:
+  - 'cmd/awf/**'
   - 'internal/effortfs/**'
   - 'internal/artifactfs/**'
   - '.agents/skills/awf-effort/SKILL.md'

@@ -6,6 +6,8 @@ paths:
   - 'internal/projector/**'
   - 'internal/docs/docs.go'
   - 'internal/docs/overview.md'
+  - 'internal/docs/integration.md'
+  - 'internal/docs/migrate.md'
   - 'internal/docs/agents.md'
   - 'AGENTS.md'
   - 'CLAUDE.md'
