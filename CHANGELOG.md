@@ -2,6 +2,16 @@
 
 All notable changes to `awf` are documented here, newest first.
 
+## [0.65.0] - 2026-12-08
+
+### Changed
+
+- Align the workflow skills and embedded guides with `agentic-skills` 0.3: route `awf-completion` actively through the applicable task skill (including `agentic-artifact-design` for standalone agent guidance) for execution, per-edit defaults, test-first checks, verification, result-review checkpoints, and `agentic-implementing`'s retrospective rule (with history-gap disclosure); update references to `"When independent review is required"`; and remove `"substantial"` qualifiers on `agentic-artifact-design` so its per-edit defaults apply to targeted document and guidance edits.
+- Cite the five workflow skills directly by skill name (`awf-topics`, `awf-effort`, `awf-changes`, `awf-adr`, `awf-completion`) across the embedded guides and generated skills while keeping `awf docs <page>` for CLI-only guides, and standardize the `docs agents` example routing sentence on `paths you work on` and `(or ./awf docs <page> when native skills are unavailable)`.
+- Rewrite all five generated skill descriptions to lead with concrete task verbs, distinguishing triggers, and neighbor boundaries.
+- Broaden `awf-changes` triggers for unsupported premises and non-trivial structure, order its review checkpoints by dependency (`intent`, `code structure`, `specification`, `plan`) with single-focus consolidation, and clarify that ADRs recorded for unconfirmed autonomous choices stay `pending`/`draft` until a human accepts them even after verified implementation.
+- Clarify the coordinating-agent ownership boundary in `awf-completion` (covering effort memory, document reconciliation and retirement, commits, combined review, integration, retrospective, and cleanup), note `./awf check` when reconciling or retiring `docs/`, clarify worktree base-branch sync phrasing in `awf-effort`, and prompt for rejection rationale in the `awf new adr` starter's `Material alternatives` section.
+
 ## [0.64.0] - 2026-11-29
 
 ### Features
