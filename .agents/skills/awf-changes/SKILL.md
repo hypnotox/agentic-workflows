@@ -12,13 +12,13 @@ Examples use `./awf` (substitute the repository's runner); each `awf-<page>` ski
 
 ## Settle the direction
 
-1. Resolve material choices (and unsupported prescribed mechanisms) with `agentic-brainstorming` and target structure with `agentic-code-design`. Check or start an effort (`awf-effort`) if work spans stages, sessions, handoffs, or needs a worktree.
+1. Resolve material choices (and unsupported prescribed mechanisms) with `agentic-brainstorming` and target structure with `agentic-code-design`. Apply `awf-effort` for continuity across stages, sessions, handoffs and worktrees, and as soon as exploratory findings or trade-offs would be costly to reconstruct, even before agreement.
 2. For unsettled or challenged direction choices, apply `agentic-brainstorming`'s premise-check review checkpoint when `agentic-reviewing`'s trigger applies (targeting `docs/changes/<slug>/intent.md` if present, or the conversation's intended outcome, direction, and constraints) before planning relies on it.
 3. Steer under `agentic-brainstorming` and `agentic-code-design` before planning or dependent work:
    - **Interactive:** Confirm whatever the request left unsettled—direction, main trade-offs, open questions, unstated material choices no convention settles (such as output format or input scope), and any `pending` ADRs (so agreed ones move to `accepted`). A request that settles every material choice on supported premises needs no direction stop; if substantial code structure remains unsettled, share `agentic-code-design`'s concise outline first.
    - **Autonomous or unattended:** Follow `agentic-brainstorming` and `agentic-code-design` for reversible choices versus hard-to-reverse stops, recording assumptions and rationale in the intent or effort memory when present (otherwise in the report). Any ADR created without human acceptance stays `pending`/`draft` (`awf-adr`), even after its implementation is verified.
    - **Delegated:** Return unresolved material or consequential structural choices to the parent.
-4. Record agreements in intent or effort memory when present; otherwise conversation suffices. Once direction and consequential structure are settled, plans need no separate approval unless requested.
+4. Record agreements and rationale in the intent when present or preserve them under `awf-effort`. If neither record is in use, summarize in the conversation. Once direction and consequential structure are settled, plans need no separate approval unless requested.
 
 ## Write only the documents that help
 

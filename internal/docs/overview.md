@@ -27,13 +27,13 @@ awf docs migrate      convert an older AWF installation or adapt to a changed co
 awf docs knowledge    author the OKF bundle, metadata, indexes, and logs under docs/
 awf docs agents       author concise repository instructions and optional Claude support
 awf docs topics       find, read, and maintain the topics that apply to the paths you work on
-awf docs effort       keep continuity across stages and sessions, decide on a worktree, and hand off
+awf docs effort       preserve exploratory findings, resume discussions, manage worktrees and hand off
 awf docs changes      settle a material choice before planning, and write intent, specification, or plan
 awf docs adr          record consequential decisions and maintain their authority and lifecycle
 awf docs completion   verify and commit each unit, review the result, confirm before publishing, and finish work
 ```
 
-Use the completion workflow during implementation for verification and commit cadence, not only at final completion; it applies even without an effort. Small self-contained changes without worktree isolation can remain effort-free; continuity across stages, sessions, or handoffs and implementation worktrees use coordinating efforts.
+Use the completion workflow during implementation for verification and commit cadence, not only at final completion; it applies even without an effort. Small self-contained changes without worktree isolation can remain effort-free. Use `awf-effort` across stages, sessions, handoffs or implementation worktrees, and to offer to save exploratory findings that would be costly to reconstruct.
 
 Guides are embedded in the binary and can be read before installation, without Git, repository sources, or network access. Reading them does not initialize, render, repin, or otherwise modify a repository. The workflows they describe require the [agentic-skills](https://github.com/hypnotox/agentic-skills) package for their methods; AWF does not install it. Navigate with `awf docs ...`; their canonical Markdown lives under `internal/docs/` in AWF's repository, not in an adopter checkout.
 

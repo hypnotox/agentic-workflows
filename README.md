@@ -11,7 +11,7 @@ Installing AWF in a repository gives you:
 - five workflow skills, for topics, efforts, changes, ADRs, and completion, under `.agents/skills/` and `.claude/skills/` (covering Antigravity, Claude Code, Codex, omp, and OpenCode; see `awf docs integration`), each also readable as `awf docs <page>`;
 - `awf resolve <path>...`, which reports the topics in `docs/topics/` whose path selectors match the files an agent will change;
 - `awf check`, which validates the Markdown under `docs/` as an [OKF v0.2](https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md) knowledge bundle, topic selectors, and AWF's generated files, for use in your gate and CI;
-- optional local effort memory for work that spans sessions or handoffs, native Git worktrees for active efforts, and create-only starters for intent, specification, plan, ADR, and topic documents;
+- local effort memory for exploratory discussions, multi-stage work and handoffs, native Git worktrees for active efforts, and create-only starters for intent, specification, plan, ADR, and topic documents;
 - a repository-local `./awf` wrapper pinned to one verified release.
 
 AWF requires the [agentic-skills](https://github.com/hypnotox/agentic-skills) package, installed in each agent harness you use. AWF's workflows say where in a change a checkpoint such as brainstorming, review, or a retrospective belongs and which documents result, and rely on agentic-skills methods for how to carry it out. Once the pinned binary is available, the CLI itself works offline, and every command except worktree creation works without Git.
@@ -50,7 +50,7 @@ The authoritative adopter guides are ordinary Markdown in `internal/docs/`, embe
 - [Knowledge](internal/docs/knowledge.md): shared bundle metadata, reserved indexes/logs, and structural checking;
 - [Agent guidance](internal/docs/agents.md): concise author-owned `AGENTS.md` and optional Claude support;
 - [Topics](internal/docs/topics.md): finding, creating, and maintaining path-routed current project knowledge;
-- [Efforts](internal/docs/effort.md): local continuity, notes, the choice of a worktree, and handoffs;
+- [Efforts](internal/docs/effort.md) covers when to offer to save a discussion, how to preserve reasoning in linked files, worktree choice and handoffs;
 - [Changes](internal/docs/changes.md): settle the direction with the user before planning, write intent, specifications, and plans, and review them where warranted;
 - [ADRs](internal/docs/adr.md): record consequential decisions and maintain their authority and lifecycle;
 - [Completion](internal/docs/completion.md): verification, commits, result review where warranted, confirmation before publishing, retrospectives, integration, and cleanup, with or without an effort.

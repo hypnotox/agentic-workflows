@@ -40,7 +40,7 @@ Integrate with native Git under repo conventions (for a worktree, into its recor
 
 ## Retrospective
 
-Follow `agentic-implementing`'s retrospective rule once verification, review findings, document retirement, and any in-task merge are reconciled (wait if an in-task merge awaits user confirmation, not for a later PR merge), before cleanup and final reporting. Treating an effort as AWF's marker for long-running or multi-stage work, run a retrospective whenever the task used an effort or hit a systemic, costly, or unresolved issue.
+Follow `agentic-implementing`'s retrospective rule once verification, review findings, document retirement, and any in-task merge are reconciled (wait if an in-task merge awaits user confirmation, not for a later PR merge), before cleanup and final reporting. Always run a retrospective when the tracked work used an effort or the task hit a systemic, costly, or unresolved issue.
 
 Include `notes.md`, open state in `memory.md`, Git history, tracked documents, and review, verification, and integration outcomes in the history—identifying any known history gaps when delegating to `agentic-retrospective-reviewer`. Route reusable subsystem lessons to the most specific topic (`awf-topics`), handle guidance friction and authorized follow-up per `agentic-implementing`, and surface substantial follow-up to the user.
 

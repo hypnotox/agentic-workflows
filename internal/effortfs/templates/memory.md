@@ -1,6 +1,6 @@
 # Effort: {{.}}
 
-Keep this line: this file is a compact live snapshot, rewritten in place. Prune completed steps, old commit lists, and agreements once a tracked document holds them. Replace the section prompts.
+Keep this line: rewrite this compact snapshot in place. Move still-needed detail into linked Markdown files beside it before pruning. Replace the prompts and omit unused sections.
 
 ## Next action
 
@@ -12,8 +12,8 @@ Current state, remaining stages in a few lines (or a link to the plan), open ver
 
 ## Locations and artifacts
 
-Checkout path, worktree choice (and reason), base branch, and links to active tracked documents (intent, spec, plan, ADRs).
+Link relevant documents. Before tracked edits, record checkout path, worktree choice and reason, and base branch.
 
-## Agreements without a tracked home
+## Findings and decisions
 
-Still-binding operator decisions and constraints, quoted verbatim only where exact wording governs scope or authority. Retrospective events and friction go in `notes.md`, not here.
+Distinguish findings, proposals and open choices from agreements. Summarize decisions, reasons, alternatives ruled out and why, and remaining constraints or consequences. Link to longer explanations or the tracked documents that now own them. Reserve `notes.md` for retrospective events.
