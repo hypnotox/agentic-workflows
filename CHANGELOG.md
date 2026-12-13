@@ -2,6 +2,13 @@
 
 All notable changes to `awf` are documented here, newest first.
 
+## [0.66.0] - 2026-12-13
+
+### Changed
+
+- `awf-effort` now prompts agents to offer to save exploratory findings and trade-offs before a decision is made. Agents ask before opening a new discussion effort, resume matching efforts directly, and keep paused discussions available for later sessions.
+- The effort guide and memory starter now emphasize why decisions were made, which alternatives were ruled out, and what remains open. Agents keep `memory.md` compact by linking to detailed Markdown files alongside it and follow those links when resuming.
+
 ## [0.65.0] - 2026-12-08
 
 ### Changed
