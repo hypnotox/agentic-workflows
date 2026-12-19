@@ -4,7 +4,7 @@
 [![Go](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go&logoColor=white)](go.mod)
 [![License: AGPL-3.0-only](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](LICENSE)
 
-AWF gives coding agents a consistent way of working in your repository. Its workflow skills tell an agent when to settle a direction with you before planning, when to record a decision, how to verify and commit its work, and when to stop and confirm before publishing. Its topic routing tells the agent which of your project's current documentation applies to the files it is about to change.
+AWF gives coding agents a consistent way of working in your repository. Its workflow skills tell an agent when to settle the direction and design with you before planning, when to record a decision, how to verify and commit its work, and when to stop and confirm before publishing. Its topic routing tells the agent which of your project's current documentation applies to the files it is about to change.
 
 Installing AWF in a repository gives you:
 
@@ -51,7 +51,7 @@ The authoritative adopter guides are ordinary Markdown in `internal/docs/`, embe
 - [Agent guidance](internal/docs/agents.md): concise author-owned `AGENTS.md` and optional Claude support;
 - [Topics](internal/docs/topics.md): finding, creating, and maintaining path-routed current project knowledge;
 - [Efforts](internal/docs/effort.md) covers when to offer to save a discussion, how to preserve reasoning in linked files, worktree choice and handoffs;
-- [Changes](internal/docs/changes.md): settle the direction with the user before planning, write intent, specifications, and plans, and review them where warranted;
+- [Changes](internal/docs/changes.md): settle the direction and design with the user before planning, write intent, specifications, and plans, and review them where warranted;
 - [ADRs](internal/docs/adr.md): record consequential decisions and maintain their authority and lifecycle;
 - [Completion](internal/docs/completion.md): verification, commits, result review where warranted, confirmation before publishing, retrospectives, integration, and cleanup, with or without an effort.
 

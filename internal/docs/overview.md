@@ -28,7 +28,7 @@ awf docs knowledge    author the OKF bundle, metadata, indexes, and logs under d
 awf docs agents       author concise repository instructions and optional Claude support
 awf docs topics       find, read, and maintain the topics that apply to the paths you work on
 awf docs effort       preserve exploratory findings, resume discussions, manage worktrees and hand off
-awf docs changes      settle a material choice before planning, and write intent, specification, or plan
+awf docs changes      settle choices and design before planning, and write intent, specification, or plan
 awf docs adr          record consequential decisions and maintain their authority and lifecycle
 awf docs completion   verify and commit each unit, review the result, confirm before publishing, and finish work
 ```

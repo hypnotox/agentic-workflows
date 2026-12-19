@@ -2,7 +2,7 @@
 
 Use this workflow for every change to tracked files—code, docs, or assets, including small fixes—and for any push, pull request, merge, tag, or release, with or without an effort, change documents, or a worktree. Its sections run in order; verify and commit repeat per unit. If an unsettled material or structural choice surfaces mid-work, settle it under `awf-changes` before building on it.
 
-Examples use `./awf` (substitute the repository's runner); each `awf-<page>` skill is also readable via `./awf docs <page>`. Load and follow the applicable task skill from the required `agentic-skills` package—`agentic-implementing` by default, or `agentic-artifact-design` or `agentic-creative-design` for standalone documents, agent guidance, assets, or visual work—for execution (including per-edit defaults and test-first checks), verification, and its result-review checkpoint; `agentic-implementing` also owns retrospectives, and `agentic-reviewing` ("When independent review is required"—read it before deciding whether review applies) owns the shared review trigger, specialist routing, briefing, reuse, and fallback.
+Examples use `./awf` (substitute the repository's runner); each `awf-<page>` skill is also readable via `./awf docs <page>`. Load and follow the applicable task skill from the required `agentic-skills` package—`agentic-implementing` by default, or `agentic-artifact-design` or `agentic-creative-design` for standalone documents, agent guidance, assets, or visual work—for execution (including per-edit defaults and test-first checks), verification, and its result-review checkpoint; `agentic-implementing` also owns retrospectives, and `agentic-reviewing` ("When independent review is required"—read it before deciding whether review applies) owns the shared review trigger, role and focus selection, pass splitting, briefing, reuse, and fallback.
 
 The coordinating agent owns effort memory, document reconciliation and retirement, commits, combined review, integration, retrospective, and cleanup; delegates verify within their write boundary and return work, checks, and findings (including needed topic or doc updates outside their boundary).
 
@@ -42,7 +42,7 @@ Integrate with native Git under repo conventions (for a worktree, into its recor
 
 Follow `agentic-implementing`'s retrospective rule once verification, review findings, document retirement, and any in-task merge are reconciled (wait if an in-task merge awaits user confirmation, not for a later PR merge), before cleanup and final reporting. Always run a retrospective when the tracked work used an effort or the task hit a systemic, costly, or unresolved issue.
 
-Include `notes.md`, open state in `memory.md`, Git history, tracked documents, and review, verification, and integration outcomes in the history—identifying any known history gaps when delegating to `agentic-retrospective-reviewer`. Route reusable subsystem lessons to the most specific topic (`awf-topics`), handle guidance friction and authorized follow-up per `agentic-implementing`, and surface substantial follow-up to the user.
+Include `notes.md`, open state in `memory.md`, Git history, tracked documents, and review, verification, and integration outcomes in the history—identifying any known history gaps when delegating the retrospective per `agentic-implementing`. Route reusable subsystem lessons to the most specific topic (`awf-topics`), handle guidance friction and authorized follow-up per `agentic-implementing`, and surface substantial follow-up to the user.
 
 ## Clean up
 
