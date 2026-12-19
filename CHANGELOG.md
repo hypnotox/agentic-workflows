@@ -2,6 +2,13 @@
 
 All notable changes to `awf` are documented here, newest first.
 
+## [0.67.0] - 2026-12-19
+
+### Changed
+
+- Remove hardcoded `agentic-skills` reviewer role names (`agentic-premise-checker`, `agentic-artifact-reviewer`, `agentic-retrospective-reviewer`), obsolete "premise check" and "specialist routing" wording, and the superseded single-specialist pass-combining rule from `awf-changes`, `awf-adr`, and `awf-completion`. Role and focus selection and pass splitting now defer to `agentic-reviewing` and each producing skill, aligning with `agentic-skills` 0.5+.
+- Align `awf-changes` (and its skill description, overview, and `README.md`) with `agentic-skills` 0.7: activate upfront design agreement for substantial work even on a clear request (skipping straight to `awf-completion` only for routine edits and already-agreed designs needing no spec or plan), align the challenge checkpoint with `agentic-brainstorming`, and point the structural review trigger to `agentic-reviewing`.
+
 ## [0.66.0] - 2026-12-13
 
 ### Changed
