@@ -14,16 +14,22 @@ Alternatively, download an archive from the [latest release](https://github.com/
 
 The workflow skills require the [agentic-skills](https://github.com/hypnotox/agentic-skills) package. The workflows say where in a change a checkpoint belongs and which documents result, and name its methods, such as `agentic-brainstorming` and `agentic-reviewing`, for how to carry it out. AWF neither installs nor renders the package: install it in each agent harness the repository uses, following its README.
 
+Before installation, you can read any `awf-<page>` workflow by replacing `docs integration` in the launcher command with `docs <page>`.
+
 ### An existing `docs/` tree
 
-Every `.md` file recursively under `docs/`, including hidden directories and files AWF did not create, is part of the knowledge bundle that `check` validates. Each one except reserved `index.md` and `log.md` files needs leading YAML frontmatter with a non-empty `type` and `description` (`awf docs knowledge`). Installation itself succeeds regardless, and `render` and `resolve` do not validate these files, but `check` fails with one finding per non-conforming file until they are reconciled. Before relying on `check`, either:
+**Before installation**, inspect `docs/topics/`. The commands `init`, `render`, `resolve` and `check` all load topics. Each non-reserved Markdown file there needs valid `paths` selectors in leading YAML frontmatter and a unique topic ID. See `awf-topics` for the routing rules. Move ordinary documents elsewhere under `docs/` if they have no routing role.
 
-- add the frontmatter to each document, which leaves its body untouched; or
-- move documents that should not join the bundle out of `docs/`, repairing links to them.
+**Before relying on `check`**, review the entire `docs/` tree, including hidden directories. Only `check` validates the full knowledge bundle. Follow `awf docs knowledge` for these requirements.
 
-There is no exclusion setting.
+- At any depth, `index.md` and `log.md` are reserved. Keep them free of frontmatter, except for an optional `okf_version` in `docs/index.md`. They never need selectors.
+- All other Markdown files need non-empty string fields `type` and `description` in leading YAML frontmatter. This includes topics. Non-reserved files under `docs/decisions/` also need the `decision_status` and `status` pair defined by `awf-adr`.
+
+Move documents that should stay outside the bundle out of `docs/` and repair affected links. There is no exclusion setting.
 
 ## Adopt a repository
+
+Use real directories for `docs/topics/`, generated outputs and effort storage. AWF rejects symlinked directories along these paths below the checkout root, even when the link points inside the checkout.
 
 1. Inspect existing agent and contributor instructions, any `docs/` tree, repository checks, hook scripts, CI, and the effective hook location (`git config --get core.hooksPath` in Git repositories). Check the fixed destinations listed below for existing files.
 2. Keep useful repository instructions in author-owned `AGENTS.md` and current knowledge in `docs/topics/**/*.md`. AWF never creates or replaces `AGENTS.md` or `CLAUDE.md`; use `awf docs agents` to route agents to AWF in one sentence and to add optional Claude support.

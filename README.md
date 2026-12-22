@@ -26,7 +26,7 @@ curl -fsSL https://github.com/hypnotox/agentic-workflows/releases/latest/downloa
 
 The launcher downloads and verifies its release's platform archive, caches the binary, and runs the command. AWF supports Linux and macOS on amd64 and arm64; you can also download an archive from the [latest release](https://github.com/hypnotox/agentic-workflows/releases/latest) and run `awf` directly.
 
-**If the repository already has a `docs/` directory**, every Markdown file in it becomes part of the knowledge bundle, and `check` fails until each one has `type` and `description` frontmatter or is moved out of `docs/`. The integration guide describes the options.
+**If the repository already has a `docs/` directory**, review [the adoption requirements](internal/docs/integration.md#an-existing-docs-tree) first. Installation requires valid topic selectors and unique topic IDs under `docs/topics/`. Later, `check` validates all Markdown under `docs/`, including `type` and `description` for ordinary documents and separate rules for reserved `index.md` and `log.md` files.
 
 Then, from the repository root, install the fixed files:
 
