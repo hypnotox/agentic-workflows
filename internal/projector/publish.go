@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/hypnotox/agentic-workflows/internal/knowledge"
+	"github.com/hypnotox/agentic-workflows/internal/repofs"
 )
 
 // RenderResult describes visible render changes and marked files AWF no longer owns.
@@ -42,25 +43,24 @@ func Render(root string) (RenderResult, error) {
 	if err := preflightOutputs(root, outputs); err != nil {
 		return RenderResult{}, err
 	}
+	unmanaged, err := unmanagedMarkedFiles(root, outputs)
+	if err != nil {
+		return RenderResult{}, err
+	}
 
 	var changed []string
 	for _, output := range outputs {
-		filename := filepath.Join(root, filepath.FromSlash(output.Path))
-		current, info, err := readRegularOptional(filename)
+		current, info, err := readRegularOptional(root, output.Path)
 		if err != nil {
 			return RenderResult{}, fmt.Errorf("inspect %s: %w", output.Path, err)
 		}
 		if info != nil && bytes.Equal(current, output.Bytes) && sameExecutableClass(info.Mode(), output.Mode) {
 			continue
 		}
-		if err := writeAtomic(filename, output.Bytes, output.Mode); err != nil {
+		if err := writeAtomic(root, output.Path, output.Bytes, output.Mode); err != nil {
 			return RenderResult{}, fmt.Errorf("write %s: %w", output.Path, err)
 		}
 		changed = append(changed, output.Path)
-	}
-	unmanaged, err := unmanagedMarkedFiles(root, outputs)
-	if err != nil {
-		return RenderResult{}, err
 	}
 	sort.Strings(changed)
 	return RenderResult{Changed: changed, Unmanaged: unmanaged}, nil
@@ -82,8 +82,7 @@ func Check(root string) ([]Finding, error) {
 		findings = append(findings, Finding{Path: finding.Path, Message: finding.Message})
 	}
 	for _, output := range outputs {
-		filename := filepath.Join(root, filepath.FromSlash(output.Path))
-		content, info, err := readRegularOptional(filename)
+		content, info, err := readRegularOptional(root, output.Path)
 		if err != nil {
 			return nil, fmt.Errorf("inspect %s: %w", output.Path, err)
 		}
@@ -124,8 +123,7 @@ func Check(root string) ([]Finding, error) {
 
 func preflightOutputs(root string, outputs []Output) error {
 	for _, output := range outputs {
-		filename := filepath.Join(root, filepath.FromSlash(output.Path))
-		content, info, err := readRegularOptional(filename)
+		content, info, err := readRegularOptional(root, output.Path)
 		if err != nil {
 			return fmt.Errorf("inspect %s: %w", output.Path, err)
 		}
@@ -142,7 +140,11 @@ func preflightOutputs(root string, outputs []Output) error {
 	return nil
 }
 
-func readRegularOptional(filename string) ([]byte, fs.FileInfo, error) {
+func readRegularOptional(root, relative string) ([]byte, fs.FileInfo, error) {
+	if err := repofs.CheckDir(root, filepath.Dir(relative)); err != nil {
+		return nil, nil, err
+	}
+	filename := filepath.Join(root, filepath.FromSlash(relative))
 	info, err := os.Lstat(filename)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
@@ -163,12 +165,12 @@ func sameExecutableClass(left, right fs.FileMode) bool {
 	return leftExecutable == rightExecutable
 }
 
-func writeAtomic(filename string, content []byte, mode fs.FileMode) error {
-	directory := filepath.Dir(filename)
-	if err := os.MkdirAll(directory, 0o755); err != nil {
+func writeAtomic(root, relative string, content []byte, mode fs.FileMode) error {
+	if err := repofs.EnsureDir(root, filepath.Dir(relative)); err != nil {
 		return err
 	}
-	temporary, err := os.CreateTemp(directory, ".awf-*")
+	filename := filepath.Join(root, filepath.FromSlash(relative))
+	temporary, err := os.CreateTemp(filepath.Dir(filename), ".awf-*")
 	if err != nil {
 		return err
 	}
@@ -238,7 +240,7 @@ func unmanagedMarkedFiles(root string, outputs []Output) ([]string, error) {
 		".awf/worktrees/.gitignore",
 		".awf/effort-archive/.gitignore",
 	} {
-		content, info, err := readRegularOptional(filepath.Join(root, filepath.FromSlash(relative)))
+		content, info, err := readRegularOptional(root, relative)
 		if err != nil {
 			return nil, fmt.Errorf("inspect %s: %w", relative, err)
 		}

@@ -228,6 +228,69 @@ func TestRawMemoryAndExtraFilesSurviveFinish(t *testing.T) {
 	}
 }
 
+func TestEffortsRefuseLinkedParents(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	memory, err := New(outside, "existing")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(outside, ".awf"), filepath.Join(root, ".awf")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := New(root, "other"); err == nil {
+		t.Error("New followed a linked .awf")
+	}
+	if _, err := List(root); err == nil {
+		t.Error("List followed a linked .awf")
+	}
+	if _, _, err := Show(root, "existing"); err == nil {
+		t.Error("Show followed a linked .awf")
+	}
+	if _, err := Finish(root, "existing"); err == nil {
+		t.Error("Finish followed a linked .awf")
+	}
+	if _, err := os.Stat(filepath.Join(outside, memory)); err != nil {
+		t.Errorf("external memory missing: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(outside, activePath("other"))); !os.IsNotExist(err) {
+		t.Errorf("unexpected external effort: %v", err)
+	}
+}
+
+func TestFinishRefusesLinkedArchive(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	memory, err := New(root, "active")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(root, ".awf", "effort-archive")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Finish(root, "active"); err == nil {
+		t.Error("Finish accepted a linked archive")
+	}
+	if _, err := os.Stat(filepath.Join(root, memory)); err != nil {
+		t.Errorf("lost active effort: %v", err)
+	}
+}
+
+func TestShowRefusesLinkedMemory(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	memory, err := New(outside, "existing")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(filepath.Join(root, memory)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(outside, memory), filepath.Join(root, memory)); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Show(root, "existing"); err == nil {
+		t.Error("Show accepted a linked memory file")
+	}
+}
+
 func TestMemorySize(t *testing.T) {
 	t.Parallel()
 

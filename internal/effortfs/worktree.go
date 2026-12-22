@@ -4,10 +4,11 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/hypnotox/agentic-workflows/internal/repofs"
 )
 
 // Root finds the main Git checkout for shared effort memory. Commands run from
@@ -58,20 +59,17 @@ func AddWorktree(primary, slug, suffix string) (Worktree, error) {
 		component = suffix
 	}
 
-	memoryPath := filepath.Join(primary, activePath(slug), memoryName)
-	info, err := os.Lstat(memoryPath)
-	if os.IsNotExist(err) {
-		return Worktree{}, missingEffort(slug)
-	}
+	memoryRelative, err := activeMemory(primary, slug)
 	if err != nil {
-		return Worktree{}, fmt.Errorf("inspect active effort %q memory: %w", slug, err)
-	}
-	if !info.Mode().IsRegular() {
-		return Worktree{}, fmt.Errorf("active effort %q requires a regular memory.md file", slug)
+		return Worktree{}, err
 	}
 
 	// A dot cannot appear in a slug or suffix, so flat names never collide across efforts.
-	path := filepath.Join(primary, ".awf", "worktrees", slug+"."+component)
+	worktrees := filepath.Join(".awf", "worktrees")
+	if err := repofs.CheckDir(primary, worktrees); err != nil {
+		return Worktree{}, err
+	}
+	path := filepath.Join(primary, worktrees, slug+"."+component)
 	if exists, err := pathExists(path); err != nil {
 		return Worktree{}, fmt.Errorf("inspect worktree destination: %w", err)
 	} else if exists {
@@ -81,7 +79,7 @@ func AddWorktree(primary, slug, suffix string) (Worktree, error) {
 	if _, err := git(primary, "worktree", "add", "-b", branch, path, "HEAD"); err != nil {
 		return Worktree{}, err
 	}
-	return Worktree{Path: path, Branch: branch, MemoryPath: memoryPath}, nil
+	return Worktree{Path: path, Branch: branch, MemoryPath: filepath.Join(primary, memoryRelative)}, nil
 }
 
 func git(root string, args ...string) ([]byte, error) {

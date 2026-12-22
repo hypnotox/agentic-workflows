@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"sort"
 	"text/template"
+
+	"github.com/hypnotox/agentic-workflows/internal/repofs"
 )
 
 //go:embed templates/memory.md
@@ -44,6 +46,9 @@ func New(root, slug string) (string, error) {
 
 	activeRelative := activePath(slug)
 	archiveRelative := archivePath(slug)
+	if err := checkEffortDirs(root); err != nil {
+		return "", err
+	}
 	if exists, err := pathExists(filepath.Join(root, activeRelative)); err != nil {
 		return "", fmt.Errorf("check active effort %q: %w", slug, err)
 	} else if exists {
@@ -56,7 +61,7 @@ func New(root, slug string) (string, error) {
 	}
 
 	activeDirectory := filepath.Join(root, activeRelative)
-	if err := os.MkdirAll(filepath.Dir(activeDirectory), 0o755); err != nil {
+	if err := repofs.EnsureDir(root, activeRoot()); err != nil {
 		return "", fmt.Errorf("create active efforts directory: %w", err)
 	}
 	if err := os.Mkdir(activeDirectory, 0o755); err != nil {
@@ -82,6 +87,9 @@ func New(root, slug string) (string, error) {
 // List returns the sorted slugs of active efforts. An active effort is a
 // directory containing a regular memory.md file.
 func List(root string) ([]string, error) {
+	if err := repofs.CheckDir(root, activeRoot()); err != nil {
+		return nil, err
+	}
 	entries, err := os.ReadDir(filepath.Join(root, activeRoot()))
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -118,7 +126,10 @@ func Show(root, slug string) (string, []byte, error) {
 		return "", nil, err
 	}
 
-	memoryRelative := filepath.Join(activePath(slug), memoryName)
+	memoryRelative, err := activeMemory(root, slug)
+	if err != nil {
+		return "", nil, err
+	}
 	body, err := os.ReadFile(filepath.Join(root, memoryRelative))
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -129,6 +140,24 @@ func Show(root, slug string) (string, []byte, error) {
 	return memoryRelative, body, nil
 }
 
+func activeMemory(root, slug string) (string, error) {
+	if err := repofs.CheckDir(root, activePath(slug)); err != nil {
+		return "", err
+	}
+	relative := filepath.Join(activePath(slug), memoryName)
+	info, err := os.Lstat(filepath.Join(root, relative))
+	if os.IsNotExist(err) {
+		return "", missingEffort(slug)
+	}
+	if err != nil {
+		return "", fmt.Errorf("inspect active effort %q memory: %w", slug, err)
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("active effort %q requires a regular memory.md file", slug)
+	}
+	return relative, nil
+}
+
 // Finish moves an active effort directory into the archive and returns the
 // repository-relative archive path.
 func Finish(root, slug string) (string, error) {
@@ -136,8 +165,10 @@ func Finish(root, slug string) (string, error) {
 		return "", err
 	}
 
-	activeRelative := activePath(slug)
-	activeDirectory := filepath.Join(root, activeRelative)
+	if err := checkEffortDirs(root); err != nil {
+		return "", err
+	}
+	activeDirectory := filepath.Join(root, activePath(slug))
 	info, err := os.Lstat(activeDirectory)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -156,7 +187,7 @@ func Finish(root, slug string) (string, error) {
 	} else if exists {
 		return "", fmt.Errorf("archived effort %q already exists at %s; move that archive aside before finishing", slug, filepath.ToSlash(archiveRelative))
 	}
-	if err := os.MkdirAll(filepath.Dir(archiveDirectory), 0o755); err != nil {
+	if err := repofs.EnsureDir(root, archiveRoot()); err != nil {
 		return "", fmt.Errorf("create effort archive directory: %w", err)
 	}
 	if err := os.Rename(activeDirectory, archiveDirectory); err != nil {
@@ -183,6 +214,13 @@ func validateSlug(slug string) error {
 	return nil
 }
 
+func checkEffortDirs(root string) error {
+	if err := repofs.CheckDir(root, activeRoot()); err != nil {
+		return err
+	}
+	return repofs.CheckDir(root, archiveRoot())
+}
+
 func activeRoot() string {
 	return filepath.Join(".awf", "efforts")
 }
@@ -191,8 +229,12 @@ func activePath(slug string) string {
 	return filepath.Join(activeRoot(), slug)
 }
 
+func archiveRoot() string {
+	return filepath.Join(".awf", "effort-archive")
+}
+
 func archivePath(slug string) string {
-	return filepath.Join(".awf", "effort-archive", slug)
+	return filepath.Join(archiveRoot(), slug)
 }
 
 func pathExists(path string) (bool, error) {

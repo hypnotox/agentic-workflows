@@ -4,6 +4,7 @@ title: Projection and ownership
 description: Fixed generated outputs, canonical embedded guidance, ownership markers, and render/check boundaries.
 paths:
   - 'internal/projector/**'
+  - 'internal/repofs/**'
   - 'internal/docs/*.go'
   - 'internal/docs/overview.md'
   - 'internal/docs/integration.md'
@@ -30,6 +31,8 @@ All projected content lives in `internal/projector/templates/*.tmpl`. Go supplie
 The other fixed outputs are `.awf/.gitignore`, `awf`, `.awf/bootstrap.sh`, and `.awf/VERSION`. The version record contains the running renderer's embedded version. Its exact path is reserved AWF-owned metadata: render may replace an older or arbitrary regular value without a marker. It supplies no configuration, binary-selection pin, or command prerequisite. The bootstrap still selects the pinned binary. When that binary is not cached and a download fails, the downloader names the URL and the uncached version and exits 1, without retry or fallback.
 
 For other outputs, a leading AWF comment establishes generated ownership. Render creates missing files or replaces regular marked destinations, refuses unmarked collisions and non-regular destinations, and writes complete files by temporary file and rename. It never deletes retired files. It reports marked files outside the fixed set; an adopter must deliberately delete them or remove their marker. This includes retired generated agent guides until their ownership transition is complete.
+
+`internal/repofs` checks directory components below the checkout root and rejects symlinks, including links pointing inside the checkout. Use `CheckDir` for read-only inspection (missing directories are allowed) and `EnsureDir` to create missing directories. Callers own final file checks. Render inspects all output parents and retired marker locations before writing. These checks assume a stable directory layout during the operation.
 
 The marker scan prunes non-root nested repositories with their own `.git` directory or worktree-style file. It also excludes authored topics, change definitions, plans, decisions, and opaque effort residents. This boundary is filesystem-only, without Git or ignore-rule evaluation. There is no ownership history, lock, migration state, or configurable output registry.
 

@@ -5,6 +5,7 @@ description: Local continuity, create-only document starters, and canonical work
 paths:
   - 'cmd/awf/**'
   - 'internal/effortfs/**'
+  - 'internal/repofs/**'
   - 'internal/artifactfs/**'
   - '.agents/skills/awf-effort/SKILL.md'
   - '.claude/skills/awf-effort/SKILL.md'
@@ -24,6 +25,8 @@ paths:
 ---
 
 # Effort memory and change documents
+
+Effort operations and tracked-document starters use the [shared directory checks](projection.md) below their respective checkout roots. Effort reads and worktree creation require regular memory files. Check the worktree parent before asking Git to create a checkout or branch.
 
 `internal/effortfs` owns local continuity. An active effort is `.awf/efforts/<slug>/memory.md`; `new effort` creates it, `list` lists active efforts, `show` returns the path and raw memory and warns on stderr, without failing, when memory exceeds the line or byte limit `effortfs` owns, and `finish` archives the entire directory without replacement. The initial memory body comes from `internal/effortfs/templates/memory.md`, not Go-authored prose. Memory holds a compact checkpoint, next action and links to any supporting Markdown beside it. `effort show` leaves those links for the agent to follow. Optional `notes.md` preserves significant findings for retrospective review. Effort contents remain opaque (the size warning measures lines and bytes only), and finishing leaves tracked documents untouched.
 

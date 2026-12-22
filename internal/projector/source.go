@@ -13,6 +13,7 @@ import (
 	"github.com/hypnotox/agentic-workflows/internal/frontmatter"
 	"github.com/hypnotox/agentic-workflows/internal/knowledge"
 	"github.com/hypnotox/agentic-workflows/internal/pathglob"
+	"github.com/hypnotox/agentic-workflows/internal/repofs"
 )
 
 // TopicsPath is the repository-relative directory of canonical topic sources.
@@ -39,6 +40,9 @@ type topicMetadata struct {
 // operation could silently omit guidance. Conversion is manual, not a fallback.
 func rejectLegacyLayout(root string) error {
 	for _, legacy := range []string{".awf/project.md", ".awf/agents-doc.yaml", ".awf/parts/agents-doc", ".awf/topics"} {
+		if err := repofs.CheckDir(root, filepath.Dir(legacy)); err != nil {
+			return fmt.Errorf("inspect %s: %w", legacy, err)
+		}
 		if _, err := os.Lstat(filepath.Join(root, filepath.FromSlash(legacy))); err == nil {
 			return fmt.Errorf("legacy AWF source at %s; preserve authored guidance in AGENTS.md and topics in %s, then retire the old source; run `awf docs migrate` for manual migration", legacy, TopicsPath)
 		} else if !os.IsNotExist(err) {
@@ -53,6 +57,9 @@ func rejectLegacyLayout(root string) error {
 func LoadTopics(root string) ([]Topic, error) {
 	if err := rejectLegacyLayout(root); err != nil {
 		return nil, err
+	}
+	if err := repofs.CheckDir(root, TopicsPath); err != nil {
+		return nil, fmt.Errorf("load topics: %w", err)
 	}
 	rootPath := filepath.Join(root, filepath.FromSlash(TopicsPath))
 	if _, err := os.Stat(rootPath); err != nil {

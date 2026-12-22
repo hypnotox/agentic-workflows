@@ -15,6 +15,7 @@ import (
 
 	"github.com/hypnotox/agentic-workflows/internal/knowledge"
 	"github.com/hypnotox/agentic-workflows/internal/projector"
+	"github.com/hypnotox/agentic-workflows/internal/repofs"
 )
 
 //go:embed templates/*.md
@@ -103,7 +104,7 @@ func NewTopic(root, id string, selectors []string) (string, error) {
 
 func create(root, relative, kind, name, body string) (string, error) {
 	filename := filepath.Join(root, relative)
-	if err := ensureDirectory(root, filepath.Dir(relative)); err != nil {
+	if err := repofs.EnsureDir(root, filepath.Dir(relative)); err != nil {
 		return "", fmt.Errorf("create %s directory: %w", kind, err)
 	}
 	file, err := os.OpenFile(filename, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
@@ -121,32 +122,6 @@ func create(root, relative, kind, name, body string) (string, error) {
 		return "", fmt.Errorf("close %s %q: %w", kind, name, err)
 	}
 	return relative, nil
-}
-
-func ensureDirectory(root, relative string) error {
-	current := root
-	for _, component := range strings.Split(filepath.Clean(relative), string(filepath.Separator)) {
-		if component == "." {
-			continue
-		}
-		current = filepath.Join(current, component)
-		info, err := os.Lstat(current)
-		if os.IsNotExist(err) {
-			if mkdirErr := os.Mkdir(current, 0o755); mkdirErr == nil {
-				continue
-			} else if !os.IsExist(mkdirErr) {
-				return fmt.Errorf("create %s: %w", filepath.ToSlash(relative), mkdirErr)
-			}
-			info, err = os.Lstat(current)
-		}
-		if err != nil {
-			return fmt.Errorf("inspect %s: %w", filepath.ToSlash(relative), err)
-		}
-		if !info.IsDir() {
-			return fmt.Errorf("%s is not a directory", filepath.ToSlash(relative))
-		}
-	}
-	return nil
 }
 
 func validateSlug(kind, slug string) error {

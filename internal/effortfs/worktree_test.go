@@ -8,7 +8,8 @@ import (
 	"testing"
 )
 
-func TestAddWorktreeCreatesFlatSiblingCheckouts(t *testing.T) {
+func newGitRepository(t *testing.T) string {
+	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not available")
 	}
@@ -18,6 +19,11 @@ func TestAddWorktreeCreatesFlatSiblingCheckouts(t *testing.T) {
 	root := t.TempDir()
 	runGit(t, root, "init", "--quiet")
 	runGit(t, root, "-c", "user.name=awf", "-c", "user.email=awf@example.invalid", "commit", "--quiet", "--allow-empty", "--message", "initial")
+	return root
+}
+
+func TestAddWorktreeCreatesFlatSiblingCheckouts(t *testing.T) {
+	root := newGitRepository(t)
 	memoryRelative, err := New(root, "ship-it")
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
@@ -71,6 +77,22 @@ func runGit(t *testing.T, root string, args ...string) {
 	t.Helper()
 	if _, err := git(root, args...); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestAddWorktreeRefusesLinkedParentBeforeGit(t *testing.T) {
+	root := newGitRepository(t)
+	if _, err := New(root, "active"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(t.TempDir(), filepath.Join(root, ".awf", "worktrees")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := AddWorktree(root, "active", ""); err == nil || !strings.Contains(err.Error(), ".awf/worktrees") {
+		t.Errorf("AddWorktree() error = %v, want linked worktree directory", err)
+	}
+	if branches, err := git(root, "branch", "--list", "awf/*"); err != nil || len(branches) != 0 {
+		t.Errorf("unexpected worktree branches %q, %v", branches, err)
 	}
 }
 
