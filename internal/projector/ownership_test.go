@@ -26,14 +26,15 @@ func TestGeneratedFilesRefuseLinkedParents(t *testing.T) {
 			if _, err := Check(root); err == nil || !strings.Contains(err.Error(), directory) {
 				t.Errorf("Check() error = %v, want linked directory %q", err, directory)
 			}
-			if err := os.WriteFile(filepath.Join(root, "awf"), []byte(textMarker+"\nstale\n"), 0o755); err != nil {
-				t.Fatal(err)
-			}
+			// This output sorts before .awf and .claude, so a late refusal
+			// could refresh it before noticing the link.
+			stale := filepath.Join(root, ".agents", "skills", "awf-adr", "SKILL.md")
+			writeTestFile(t, stale, []byte(markdownMarker+"\nstale\n"), 0o644)
 			if _, err := Render(root); err == nil || !strings.Contains(err.Error(), directory) {
 				t.Errorf("Render() error = %v, want linked directory %q", err, directory)
 			}
-			if data, err := os.ReadFile(filepath.Join(root, "awf")); err != nil || !strings.Contains(string(data), "stale") {
-				t.Fatalf("preflight failed to preserve wrapper: %q, %v", data, err)
+			if data, err := os.ReadFile(stale); err != nil || !strings.Contains(string(data), "stale") {
+				t.Fatalf("preflight failed to preserve skill: %q, %v", data, err)
 			}
 		})
 	}
