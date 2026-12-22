@@ -170,6 +170,28 @@ func TestNewTopicRoundTripsAuthoredSelectorMeaning(t *testing.T) {
 	}
 }
 
+func TestNewTopicPreservesExistingIDWithMixedCaseExtension(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "docs", "topics", "nested")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	existing := filepath.Join(dir, "area.Md")
+	body := []byte("---\npaths: ['api/**']\n---\n# API\n")
+	if err := os.WriteFile(existing, body, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewTopic(root, "nested/area", []string{"ui/**"}); err == nil || !strings.Contains(err.Error(), "area.Md") {
+		t.Errorf("NewTopic() error = %v, want existing topic path", err)
+	}
+	if got, err := os.ReadFile(existing); err != nil || !bytes.Equal(got, body) {
+		t.Errorf("existing topic changed: %q, %v", got, err)
+	}
+	if _, err := projector.LoadTopics(root); err != nil {
+		t.Fatalf("topic creation left invalid sources: %v", err)
+	}
+}
+
 func TestNewTopicExplicitGlobalRemainsGlobal(t *testing.T) {
 	t.Parallel()
 

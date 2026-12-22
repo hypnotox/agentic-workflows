@@ -99,7 +99,32 @@ func NewTopic(root, id string, selectors []string) (string, error) {
 	}
 
 	relative := filepath.Join(filepath.FromSlash(projector.TopicsPath), filepath.FromSlash(id)+".md")
+	if err := checkTopicIDAvailable(root, filepath.Dir(relative), id); err != nil {
+		return "", err
+	}
 	return create(root, relative, "topic", id, body)
+}
+
+// Exclusive creation protects the exact filename. Check the same directory
+// for other spellings of the extension without loading unrelated topics.
+func checkTopicIDAvailable(root, directory, id string) error {
+	if err := repofs.CheckDir(root, directory); err != nil {
+		return err
+	}
+	entries, err := os.ReadDir(filepath.Join(root, directory))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("inspect topic directory %s: %w", directory, err)
+	}
+	for _, entry := range entries {
+		if name, ok := projector.TopicID(entry.Name()); ok && !entry.IsDir() && name == path.Base(id) {
+			existing := filepath.Join(directory, entry.Name())
+			return fmt.Errorf("topic %q already exists at %s; edit that file or choose another name", id, filepath.ToSlash(existing))
+		}
+	}
+	return nil
 }
 
 func create(root, relative, kind, name, body string) (string, error) {

@@ -52,6 +52,16 @@ func rejectLegacyLayout(root string) error {
 	return nil
 }
 
+// TopicID derives the case-sensitive ID from a file path under docs/topics.
+// The Markdown extension and reserved names are case-insensitive.
+func TopicID(relative string) (string, bool) {
+	ext := filepath.Ext(relative)
+	if !strings.EqualFold(ext, ".md") || knowledge.IsReserved(filepath.Base(relative)) {
+		return "", false
+	}
+	return filepath.ToSlash(strings.TrimSuffix(relative, ext)), true
+}
+
 // LoadTopics reads and validates topics directly, without project metadata or
 // generated files. Known legacy layouts must be reconciled before use.
 func LoadTopics(root string) ([]Topic, error) {
@@ -74,7 +84,15 @@ func LoadTopics(root string) ([]Topic, error) {
 		if walkErr != nil {
 			return walkErr
 		}
-		if entry.IsDir() || !strings.EqualFold(filepath.Ext(entry.Name()), ".md") || knowledge.IsReserved(entry.Name()) {
+		if entry.IsDir() {
+			return nil
+		}
+		topicRelative, err := filepath.Rel(rootPath, filename)
+		if err != nil {
+			return err
+		}
+		id, ok := TopicID(topicRelative)
+		if !ok {
 			return nil
 		}
 		info, err := entry.Info()
@@ -101,11 +119,6 @@ func LoadTopics(root string) ([]Topic, error) {
 		if err != nil {
 			return fmt.Errorf("%s: %w", relative, err)
 		}
-		topicRelative, err := filepath.Rel(rootPath, filename)
-		if err != nil {
-			return err
-		}
-		id := strings.TrimSuffix(filepath.ToSlash(topicRelative), filepath.Ext(topicRelative))
 		description, _ := metadata.Description.(string)
 		topics = append(topics, Topic{
 			ID:          id,
