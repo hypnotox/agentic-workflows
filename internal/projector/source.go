@@ -114,6 +114,11 @@ func LoadTopics(root string) ([]Topic, error) {
 		return nil, fmt.Errorf("load topics: %w", err)
 	}
 	sort.Slice(topics, func(i, j int) bool { return topics[i].ID < topics[j].ID })
+	for i := 1; i < len(topics); i++ {
+		if topics[i-1].ID == topics[i].ID {
+			return nil, fmt.Errorf("load topics: duplicate topic ID %q in %s and %s", topics[i].ID, topics[i-1].SourcePath, topics[i].SourcePath)
+		}
+	}
 	return topics, nil
 }
 

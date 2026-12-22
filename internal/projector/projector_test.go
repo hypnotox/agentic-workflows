@@ -18,7 +18,7 @@ import (
 
 func TestLoadTopicsPreservesAuthoredContent(t *testing.T) {
 	root := t.TempDir()
-	writeTestFile(t, filepath.Join(root, "docs", "topics", "z-last.md"), []byte("---\npaths: [docs/**]\nextra: ignored\n---\nopaque\n"), 0o644)
+	writeTestFile(t, filepath.Join(root, "docs", "topics", "z-last.mD"), []byte("---\npaths: [docs/**]\nextra: ignored\n---\nopaque\n"), 0o644)
 	body := []byte("BODY {{VERSION}} ${name}\r\n")
 	writeTestFile(t, filepath.Join(root, "docs", "topics", "nested", "a-first.md"), append([]byte("---\npaths: [./internal//**/*.go]\n---\n"), body...), 0o644)
 	writeTestFile(t, filepath.Join(root, "docs", "ordinary.md"), []byte("not a topic input\n"), 0o644)
@@ -91,6 +91,22 @@ func TestBuildSharesCanonicalWorkflowsAndFixedTemplates(t *testing.T) {
 	launcher := PublicLauncher()
 	if len(launcher) == 0 || bytes.Contains(launcher, []byte(textMarker)) {
 		t.Fatal("public launcher is empty or carries adopter ownership")
+	}
+}
+
+func TestLoadTopicsRejectsDuplicateIDs(t *testing.T) {
+	root := t.TempDir()
+	writeTopicForTest(t, root, "nested/area.md", []string{"src/**"})
+	if _, err := os.Stat(filepath.Join(root, "docs", "topics", "nested", "area.MD")); err == nil {
+		t.Skip("filesystem does not distinguish area.md and area.MD")
+	} else if !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	writeTopicForTest(t, root, "nested/area.MD", []string{"docs/**"})
+
+	_, err := LoadTopics(root)
+	if err == nil || !strings.Contains(err.Error(), "docs/topics/nested/area.md") || !strings.Contains(err.Error(), "docs/topics/nested/area.MD") {
+		t.Fatalf("want duplicate ID error naming both sources, got %v", err)
 	}
 }
 

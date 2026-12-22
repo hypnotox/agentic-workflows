@@ -15,7 +15,9 @@ paths:
 
 # Topic routing
 
-Each non-reserved `docs/topics/**/*.md` file is one authoritative topic. `index.md` and `log.md` are excluded case-insensitively at every depth, using `internal/knowledge.IsReserved`; they never require selectors. Its relative path without `.md` is its ID. The required `paths` frontmatter contains one or more positive repository-relative patterns; other fields are ignored by routing, `description` is only reported by `resolve`, and the Markdown body is opaque. `check` separately validates the shared knowledge contract described by `awf docs knowledge`; neither type nor description changes routing. Other Markdown under `docs/` is not topic input, and there is no fallback to `.awf/topics/`.
+Each non-reserved `docs/topics/**/*.md` file is one authoritative topic. `index.md` and `log.md` are excluded case-insensitively at every depth, using `internal/knowledge.IsReserved`; they never require selectors. A topic’s ID is its path relative to `docs/topics/` with the case-insensitive `.md` extension removed. If two files share an ID (for example, `area.md` and `area.MD`), `LoadTopics` rejects the duplicate and names both source paths.
+
+The required `paths` frontmatter contains one or more positive repository-relative patterns; other fields are ignored by routing, `description` is only reported by `resolve`, and the Markdown body is opaque. `check` separately validates the shared knowledge contract described by `awf docs knowledge`; neither type nor description changes routing. Other Markdown under `docs/` is not topic input, and there is no fallback to `.awf/topics/`.
 
 `*` matches within one path component and `**` matches across directories. The exact sole selector `paths: ['**']` additionally declares an explicit global topic. A standalone `**` is invalid in a mixed or duplicate list; `*`, `./**`, `src/**`, `**/*.go`, and other patterns remain ordinary selectors. Patterns have no negation or priority. Multiple topics may match the same path, with no hierarchy or exclusive owner.
 
