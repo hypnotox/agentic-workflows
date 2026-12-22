@@ -70,7 +70,10 @@ func normalizeResolvePath(value string) (string, error) {
 		return "", fmt.Errorf("resolve path %q must be repository-relative", value)
 	}
 	cleaned := path.Clean(value)
-	if cleaned == "." || escapesRoot(cleaned) {
+	if cleaned == "." {
+		return "", fmt.Errorf("resolve path %q names the repository root. Run `awf resolve` without arguments for global topics or pass repository-relative file paths for specific matches", value)
+	}
+	if escapesRoot(cleaned) {
 		return "", fmt.Errorf("resolve path %q must name a path inside the repository", value)
 	}
 	return cleaned, nil

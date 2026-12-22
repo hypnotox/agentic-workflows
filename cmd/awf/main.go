@@ -474,7 +474,8 @@ const resolveHelp = `Usage: awf resolve [<path>...]
 Report explicit global topics, then each supplied path with its matching non-global topics, in argument order and including duplicates.
 Topics appear as numbered references to one deduplicated source list at the end. Numbers are assigned in first-use order, globals first, and are local to this response; read each source once.
 Each reference line is followed by the topic's description on its own line, indented under the reference text, with whitespace collapsed to single spaces; a topic without a string description has no description line.
-Without paths, report globals only. A path with no specific topic prints none and the command still succeeds.
+Without paths, report globals only. Pass specific paths for more matches. The repository root (.) is not a path query.
+A path with no specific topic prints none and the command still succeeds.
 Paths are lexical and repository-relative; they need not exist. Separators are normalized, absolute or escaping paths are rejected, and option-like arguments are usage errors. Path labels use quoted Go-style escaping.
 See ` + "`awf docs topics`" + ` for authoring and maintenance.
 `

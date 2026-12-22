@@ -213,6 +213,13 @@ func TestResolveCLI(t *testing.T) {
 	if code != 2 || stdout != "" || stderr == "" {
 		t.Fatalf("unsupported resolve option = code %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
+	for _, arg := range []string{".", "src/.."} {
+		code, stdout, stderr = runCLI(t, root, "resolve", arg)
+		if code != 1 || stdout != "" || !strings.Contains(stderr, arg) || !strings.Contains(stderr, "awf resolve") ||
+			!strings.Contains(stderr, "global") || !strings.Contains(stderr, "path") || !strings.Contains(stderr, "specific") {
+			t.Errorf("resolve %q = code %d, stdout %q, stderr %q, want global and path-specific hints", arg, code, stdout, stderr)
+		}
+	}
 	code, stdout, stderr = runCLI(t, root, "resolve", "internal/projector/new.go", "../escape")
 	if code != 1 || stdout != "" || !strings.Contains(stderr, "../escape") {
 		t.Fatalf("invalid resolve path = code %d, stdout %q, stderr %q", code, stdout, stderr)
