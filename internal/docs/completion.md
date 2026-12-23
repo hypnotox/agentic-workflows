@@ -9,14 +9,14 @@ The coordinating agent owns effort memory, document reconciliation and retiremen
 ## Verify each coherent unit
 
 - Run the applicable task skill's verification against agreed outcomes and criteria (from intent, spec, and ADRs when present, not only plan steps) and update affected topics (`awf-topics`).
-- On a material deviation from the agreed outcome (unmet requirement, changed scope, or different user-visible behavior), stop dependent work, present options to the user (a delegate returns it to its parent), and record any agreed change in its authoritative home—never rewrite criteria to fit implementation.
+- Investigate any gap between the result and the agreed outcome. If the cause is understood and the correction is clear and authorized, apply it and verify the result. Otherwise, pause dependent work and present the evidence, options and recommendation to the user (or the parent for a delegate). Continue independent work. Record any agreed change in its authoritative home. Never rewrite criteria to fit implementation.
 - With an effort, the coordinating agent rewrites `memory.md` in place as a compact live snapshot (`awf-effort`).
 
 ## Reconcile documents
 
 Before the final commit and result review, so the delivered state is reviewed together:
 
-- Activate verified agreed ADRs (`accepted`, or `pending` when agreed with the user in the same change, to `active`/`stable`; leave ADRs from unconfirmed autonomous choices `pending`/`draft`), retire superseded predecessors, and update links (`awf-adr`).
+- Activate ADRs with user agreement and verified implementation, retire superseded predecessors, and update links (`awf-adr`).
 - Give still-needed requirements and knowledge from working intents, specs, and plans that will be retired a home in topics (current behavior) or ADRs (rationale), leaving the working documents intact as the review basis.
 - Check edited and affected topics and docs against `agentic-artifact-design` (accuracy, single ownership, no bloat, file inventories, or duplicated ADR rationale), and run `./awf check` when `docs/` or generated outputs changed.
 

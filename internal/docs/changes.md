@@ -8,11 +8,8 @@ Examples use `./awf` (substitute the repository's runner); each `awf-<page>` ski
 
 1. Use `agentic-brainstorming` to resolve open questions, material choices, and upfront design, applying the relevant design skill inline (such as `agentic-code-design` for code structure). Apply `awf-effort` for continuity across stages, sessions, handoffs, and worktrees, and as soon as exploratory findings or trade-offs would be costly to reconstruct, even before agreement.
 2. Once there is a concrete candidate, before asking for a decision or relying on it, apply `agentic-brainstorming`'s challenge checkpoint when `agentic-reviewing`'s trigger applies (targeting `docs/changes/<slug>/intent.md` if present, or the conversation's candidate direction or design).
-3. Agree on the design under `agentic-brainstorming` (applying the relevant design skill, such as `agentic-code-design` for code) before planning or dependent work:
-   - **Interactive:** Walk through the proposed design, trade-offs, acceptance criteria, any unstated material choices no convention settles (such as output format or input scope), and any `pending` ADRs (so agreed ones move to `accepted`), and wait for confirmation before dependent work—even for a clear request—unless the design is already agreed or the user explicitly delegated the decision.
-   - **Autonomous or unattended:** Follow `agentic-brainstorming` for reversible choices versus hard-to-reverse stops, recording assumptions and rationale in the intent or effort memory when present (otherwise in the report). Any ADR created without human acceptance stays `pending`/`draft` (`awf-adr`), even after its implementation is verified.
-   - **Delegated:** Return unresolved material or consequential structural choices to the parent.
-4. Record agreements and rationale in the intent when present or preserve them under `awf-effort`. If neither record is in use, summarize in the conversation. Once the design is agreed, plans need no separate approval unless requested.
+3. Settle the design under `agentic-brainstorming` before planning or dependent work. Walk through the trade-offs, acceptance criteria, material choices no convention settles (such as output format or input scope), and any `pending` ADRs. Wait for confirmation unless the design is already agreed or the user explicitly delegated the decision. Delegated agents return unresolved material or structural choices to the parent.
+4. Record decisions and rationale in the intent when present or preserve them under `awf-effort`. If neither record is in use, summarize in the conversation. Mark newly agreed `pending` ADRs `accepted` under `awf-adr`. Once the design is settled, plans need no separate approval unless requested.
 
 ## Write only the documents that help
 
