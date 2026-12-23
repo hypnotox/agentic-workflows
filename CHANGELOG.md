@@ -2,6 +2,18 @@
 
 All notable changes to `awf` are documented here, newest first.
 
+## [0.68.0] - 2026-12-23
+
+### Changed
+
+- Align design agreement and verification with `agentic-skills` 0.8. Agents investigate unexpected problems, apply clear fixes within their authority, and raise unresolved issues while continuing independent work. ADRs still require human acceptance.
+- Clarify how to check existing knowledge files during adoption and how to query global topics and specific paths with `awf resolve`.
+
+### Fixed
+
+- Reject duplicate topic IDs before routing guidance and prevent `awf new topic` from creating duplicates.
+- Refuse symbolic links in parent directories of generated files and efforts. Check all generated destinations before writing any of them.
+
 ## [0.67.0] - 2026-12-19
 
 ### Changed
