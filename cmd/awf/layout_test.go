@@ -46,6 +46,7 @@ func TestLegacyLayoutsRequireManualMigrationWithoutMutation(t *testing.T) {
 }
 
 func TestManualOwnershipTransitionPreservesAuthoredAndUnrenderedGuidance(t *testing.T) {
+	isolateIgnoreConfig(t)
 	root := t.TempDir()
 	projectPath := filepath.Join(root, ".awf", "project.md")
 	legacyTopics := filepath.Join(root, ".awf", "topics")

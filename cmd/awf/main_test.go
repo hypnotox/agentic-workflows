@@ -111,6 +111,7 @@ func TestCommandHelpCarriesContractsGuidesDelegate(t *testing.T) {
 }
 
 func TestInitRenderCheckRoundTripWithoutGit(t *testing.T) {
+	isolateIgnoreConfig(t)
 	root := t.TempDir()
 	t.Setenv("PATH", t.TempDir())
 
@@ -132,9 +133,14 @@ func TestInitRenderCheckRoundTripWithoutGit(t *testing.T) {
 	}
 }
 
-func TestRenderReportsAndCheckFailsUnmanagedMarker(t *testing.T) {
+func isolateIgnoreConfig(t *testing.T) {
+	t.Helper()
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+}
+
+func TestRenderReportsAndCheckFailsUnmanagedMarker(t *testing.T) {
+	isolateIgnoreConfig(t)
 	root := t.TempDir()
 	if code, _, stderr := runCLI(t, root, "init"); code != 0 {
 		t.Fatal(stderr)
@@ -163,6 +169,7 @@ func TestRenderReportsAndCheckFailsUnmanagedMarker(t *testing.T) {
 }
 
 func TestResolveCLI(t *testing.T) {
+	isolateIgnoreConfig(t)
 	root := t.TempDir()
 	if code, _, stderr := runCLI(t, root, "init"); code != 0 {
 		t.Fatal(stderr)
@@ -244,6 +251,7 @@ func TestResolveCLI(t *testing.T) {
 }
 
 func TestArtifactCreationCLI(t *testing.T) {
+	isolateIgnoreConfig(t)
 	root := t.TempDir()
 	if code, _, stderr := runCLI(t, root, "init"); code != 0 {
 		t.Fatal(stderr)

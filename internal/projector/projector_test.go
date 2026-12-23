@@ -379,6 +379,7 @@ func TestCheckPrunesUnmanagedMarkersInNestedRepositories(t *testing.T) {
 }
 
 func TestRenderPreflightsUnmanagedCollision(t *testing.T) {
+	isolateIgnoreConfig(t)
 	for _, path := range []string{"awf", ".agents/skills/awf-topics/SKILL.md"} {
 		t.Run(path, func(t *testing.T) {
 			root := t.TempDir()
@@ -402,6 +403,7 @@ func TestRenderPreflightsUnmanagedCollision(t *testing.T) {
 }
 
 func TestRetiredResidentMarkerIsReportedWithoutScanningMemory(t *testing.T) {
+	isolateIgnoreConfig(t)
 	root := t.TempDir()
 	if _, err := Render(root); err != nil {
 		t.Fatal(err)
@@ -424,6 +426,7 @@ func TestRetiredResidentMarkerIsReportedWithoutScanningMemory(t *testing.T) {
 }
 
 func TestInitProjectsWithoutDescriptorOrGitAndPreservesAgentFiles(t *testing.T) {
+	isolateIgnoreConfig(t)
 	for _, authored := range []bool{false, true} {
 		t.Run(fmt.Sprint(authored), func(t *testing.T) {
 			root := t.TempDir()
@@ -466,6 +469,7 @@ func TestInitProjectsWithoutDescriptorOrGitAndPreservesAgentFiles(t *testing.T) 
 }
 
 func TestVersionRecordTracksRendererWithoutControllingResolution(t *testing.T) {
+	isolateIgnoreConfig(t)
 	root := t.TempDir()
 	original := Version
 	t.Cleanup(func() { Version = original })
@@ -519,6 +523,7 @@ func TestVersionRecordTracksRendererWithoutControllingResolution(t *testing.T) {
 }
 
 func TestVersionDestinationMustBeRegular(t *testing.T) {
+	isolateIgnoreConfig(t)
 	for _, symlink := range []bool{false, true} {
 		t.Run(fmt.Sprint(symlink), func(t *testing.T) {
 			root := t.TempDir()

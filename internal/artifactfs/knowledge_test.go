@@ -12,6 +12,8 @@ import (
 )
 
 func TestAllStartersConformToKnowledgeContract(t *testing.T) {
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	root := t.TempDir()
 	created := make(map[string]string)
 	for _, test := range []struct {

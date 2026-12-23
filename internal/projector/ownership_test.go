@@ -8,6 +8,7 @@ import (
 )
 
 func TestGeneratedFilesRefuseLinkedParents(t *testing.T) {
+	isolateIgnoreConfig(t)
 	for _, directory := range []string{".awf", ".agents/skills", ".claude/skills/awf-topics"} {
 		t.Run(directory, func(t *testing.T) {
 			root := t.TempDir()
@@ -59,6 +60,7 @@ func TestLinkedSourceDirectories(t *testing.T) {
 }
 
 func TestRenderChecksRetiredMarkerParentsBeforeWriting(t *testing.T) {
+	isolateIgnoreConfig(t)
 	root := t.TempDir()
 	if err := os.Mkdir(filepath.Join(root, ".awf"), 0o755); err != nil {
 		t.Fatal(err)

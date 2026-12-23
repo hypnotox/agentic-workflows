@@ -9,6 +9,7 @@ import (
 )
 
 func TestReservedFilesNeverBecomeTopics(t *testing.T) {
+	isolateIgnoreConfig(t)
 	root := t.TempDir()
 	writeTopicForTest(t, root, "real.md", []string{"**"})
 	for _, name := range []string{"index.md", "log.md", "nested/INDEX.MD", "nested/log.md"} {
@@ -43,6 +44,7 @@ func TestReservedFilesNeverBecomeTopics(t *testing.T) {
 }
 
 func TestManualAdopterMigrationPreservesAuthorityBodiesAndRouting(t *testing.T) {
+	isolateIgnoreConfig(t)
 	root := t.TempDir()
 	legacy := map[string]string{
 		"docs/topics/paths.md":          "---\npaths: ['src/**']\n---\n# Current paths\nAuthored topic.\n",
@@ -137,6 +139,7 @@ func TestManualAdopterMigrationPreservesAuthorityBodiesAndRouting(t *testing.T) 
 }
 
 func TestCheckReportsInvalidUTF8WithoutGatingRender(t *testing.T) {
+	isolateIgnoreConfig(t)
 	root := t.TempDir()
 	invalid := []byte("ordinary documentation\x00\xff\n")
 	filename := filepath.Join(root, "docs", "ordinary.md")
