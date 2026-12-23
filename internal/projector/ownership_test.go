@@ -48,6 +48,17 @@ func TestMarkerDiscoveryReadsOnlyAsNeeded(t *testing.T) {
 	}
 }
 
+func TestOnlyDiscoveryLimitsHeadersTo64KiB(t *testing.T) {
+	line := strings.Repeat("x", 32*1024) + "\n"
+	header := "---\n" + line + line + "---\n" + markdownMarker
+	if !hasOwnershipMarker([]byte(header)) {
+		t.Fatal("direct inspection missed a valid marker after long frontmatter")
+	}
+	if discoverMarker(strings.NewReader(header), nil) {
+		t.Fatal("discovery read beyond 64 KiB")
+	}
+}
+
 func TestRenderPreservesAuthoredSuffixBeyondDiscoveryLimit(t *testing.T) {
 	isolateIgnoreConfig(t)
 	root := t.TempDir()
