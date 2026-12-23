@@ -60,7 +60,7 @@ Inspect `.awf/VERSION` before rendering: that exact path is reserved for AWF's v
 /path/to/new/awf resolve <relevant-path>...
 ```
 
-The first render replaces fixed outputs that still carry an AWF marker and creates the new ones. It reports every marked file outside the current output set without deleting it: delete obsolete generated files, or remove the marker from files the repository should keep. Repeat until `check` succeeds. Resolve the topics for representative paths to confirm converted selectors route where intended.
+The first render replaces fixed outputs that still carry an AWF marker and creates the new ones. It reports the retired markers it finds without deleting files. Review ignored paths separately because ignore rules can hide old markers (see `awf docs integration`). Delete obsolete generated files or remove the marker to keep them. Repeat until `check` succeeds. Resolve the topics for representative paths to confirm converted selectors route where intended.
 
 Review the complete diff, especially agent guidance, every retained topic, and detached documents, and confirm that the topics keep all current knowledge the repository still needs. Run the repository's tests or gate, follow `awf-completion`, and commit the guidance, `docs/` changes, and generated outputs together. Rendering also updates the bootstrap pin, so later `./awf` commands run the target release.
 
@@ -68,7 +68,7 @@ Review the complete diff, especially agent guidance, every retained topic, and d
 
 ### Removed `.pi/skills` output in 0.63
 
-Installations rendered before this output was removed keep marked `.pi/skills/awf-*` files, which `check` reports as unmanaged until removed. `omp` reads `.agents/skills/` (Pi is no longer a supported harness). Remove the old copies with `rm -r .pi/skills/awf-*`.
+Installations rendered before this output was removed keep marked `.pi/skills/awf-*` files. Inspect them even if ignore rules hide them from `check`. `omp` reads `.agents/skills/` (Pi is no longer a supported harness). Remove the old copies with `rm -r .pi/skills/awf-*`.
 
 ### Starter descriptions and resolve references in 0.63
 

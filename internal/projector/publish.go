@@ -12,6 +12,8 @@ import (
 	"sort"
 	"strings"
 
+	ignore "github.com/Sriram-PR/go-ignore"
+
 	"github.com/hypnotox/agentic-workflows/internal/knowledge"
 	"github.com/hypnotox/agentic-workflows/internal/repofs"
 )
@@ -192,6 +194,13 @@ func writeAtomic(root, relative string, content []byte, mode fs.FileMode) error 
 }
 
 func unmanagedMarkedFiles(root string, outputs []Output) ([]string, error) {
+	matcher := ignore.New()
+	if err := matcher.AddGlobalPatterns(); err != nil && !onlySkippedIgnoreFiles(err) {
+		return nil, fmt.Errorf("load global ignore rules: %w", err)
+	}
+	// Tree loads ancestor rules on demand, so the walk can prune a
+	// directory before reading its .gitignore.
+	rules := matcher.Tree(root)
 	managed := make(map[string]bool, len(outputs))
 	for _, output := range outputs {
 		managed[output.Path] = true
@@ -205,13 +214,23 @@ func unmanagedMarkedFiles(root string, outputs []Output) ([]string, error) {
 			return nil
 		}
 		relative := displayPath(root, filename)
+		if relative == "." || entry.Type()&os.ModeSymlink != 0 {
+			return nil
+		}
+		if entry.IsDir() && ignoredScanDirectory(relative) {
+			return filepath.SkipDir
+		}
+		match, err := rules.CheckIsDir(relative, entry.IsDir())
+		if err != nil && !onlySkippedIgnoreFiles(err) {
+			return err
+		}
 		if entry.IsDir() {
-			if relative != "." && (ignoredScanDirectory(relative) || nestedRepositoryRoot(filename)) {
+			if match.Ignored || nestedRepositoryRoot(filename) {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if managed[relative] || entry.Type()&os.ModeSymlink != 0 {
+		if match.Ignored || managed[relative] {
 			return nil
 		}
 		info, err := entry.Info()
@@ -250,6 +269,20 @@ func unmanagedMarkedFiles(root string, outputs []Output) ([]string, error) {
 	}
 	sort.Strings(unmanaged)
 	return unmanaged, nil
+}
+
+// Tree joins errors from all ancestors. A skipped symlink, non-regular
+// file or oversized file must not mask a read failure elsewhere.
+func onlySkippedIgnoreFiles(err error) bool {
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		for _, cause := range joined.Unwrap() {
+			if !onlySkippedIgnoreFiles(cause) {
+				return false
+			}
+		}
+		return true
+	}
+	return errors.Is(err, ignore.ErrPatternFileSkipped)
 }
 
 func nestedRepositoryRoot(directory string) bool {

@@ -459,13 +459,13 @@ Read ` + "`awf docs integration`" + ` before adopting AWF in an existing reposit
 
 const renderHelp = `Usage: awf render
 
-Render the fixed generated files. Retired AWF-marked files are reported but never deleted.
+Render the fixed generated files. Report retired AWF markers without deleting files. The general marker scan skips ignored paths.
 See ` + "`awf docs integration`" + ` for ownership and update procedures.
 `
 
 const checkHelp = `Usage: awf check
 
-Validate the docs/ knowledge bundle, including decision_status and status pairs under docs/decisions/, topic selectors, and generated files. Unmanaged AWF-marked files fail the check.
+Validate the docs/ knowledge bundle, including decision_status and status pairs under docs/decisions/, topic selectors, and generated files. Unmanaged AWF markers fail the check. The general marker scan skips ignored paths.
 See ` + "`awf docs knowledge`" + ` for bundle rules and ` + "`awf docs integration`" + ` for gate and CI setup.
 `
 

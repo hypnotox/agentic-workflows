@@ -265,6 +265,7 @@ func TestResolveRejectsMalformedTopicSources(t *testing.T) {
 }
 
 func TestRenderCheckRepairAndUnmanagedMarkers(t *testing.T) {
+	isolateIgnoreConfig(t)
 	root := t.TempDir()
 	codexPath := ".agents/skills/awf-topics/SKILL.md"
 	writeTestFile(t, filepath.Join(root, codexPath), []byte("---\nname: awf-topics\ndescription: Older skill\n---\n"+markdownMarker+"\nolder workflow\n"), 0o644)
@@ -354,6 +355,7 @@ func TestRenderCheckRepairAndUnmanagedMarkers(t *testing.T) {
 }
 
 func TestCheckPrunesUnmanagedMarkersInNestedRepositories(t *testing.T) {
+	isolateIgnoreConfig(t)
 	root := t.TempDir()
 	if _, err := Render(root); err != nil {
 		t.Fatal(err)

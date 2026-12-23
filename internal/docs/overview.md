@@ -1,6 +1,6 @@
 # AWF guide
 
-AWF delivers fixed workflow skills and embedded adopter guides. It also routes repository paths to current topics, reports globals and per-argument matches with response-local source references, keeps optional local effort memory, creates native Git worktrees for active efforts, and creates optional intent, specification, plan, ADR, and topic starters. Git use is limited to worktree creation and effort-root discovery; only worktree creation requires Git, and other commands and memory-only use remain available without it. Agents retain synchronization, integration, removal, and branch cleanup; AWF does not own hooks, CI, repository gates, or the meaning of authored Markdown.
+AWF delivers fixed workflow skills and embedded adopter guides. It also routes repository paths to current topics, reports globals and per-argument matches with response-local source references, keeps optional local effort memory, creates native Git worktrees for active efforts, and creates optional intent, specification, plan, ADR, and topic starters. Only worktree creation requires Git. AWF also uses Git when available to locate shared effort memory and the global ignore file. Agents retain synchronization, integration, removal, and branch cleanup; AWF does not own hooks, CI, repository gates, or the meaning of authored Markdown.
 
 ## Ownership
 

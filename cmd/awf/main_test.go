@@ -133,6 +133,8 @@ func TestInitRenderCheckRoundTripWithoutGit(t *testing.T) {
 }
 
 func TestRenderReportsAndCheckFailsUnmanagedMarker(t *testing.T) {
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	root := t.TempDir()
 	if code, _, stderr := runCLI(t, root, "init"); code != 0 {
 		t.Fatal(stderr)
