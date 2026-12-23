@@ -2,6 +2,12 @@
 
 All notable changes to `awf` are documented here, newest first.
 
+## [0.69.0] - 2026-12-23
+
+### Features
+
+- Respect global and repository `.gitignore` rules when `init`, `render`, and `check` scan for retired AWF ownership markers, skipping ignored directories and files while leaving fixed outputs, legacy source checks, retired effort/worktree/archive `.gitignore` checks, and topic/knowledge validation unchanged.
+
 ## [0.68.0] - 2026-12-23
 
 ### Changed
