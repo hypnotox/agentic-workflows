@@ -22,4 +22,8 @@ The embedded `internal/projector/templates/downloader.sh.tmpl` owns platform sel
 
 GitHub's tag rule requires CI's hosted `gate` status on the tagged commit, so a version tag is pushed only after that check has passed for the release commit on `main`; a local gate run or an atomic branch-and-tag push does not satisfy it.
 
-`.github/workflows/release.yml` builds the candidate archives and checksums once, generates `dist/awf.sh` from the same tested source and embedded version, runs `tools/native-release-test/run.sh` against those exact files on Linux amd64 and macOS arm64, and publishes them unchanged. The native fixture starts from an empty cache so first download through the public launcher stays covered; a preseeded cache would not exercise it. Release history is in root `CHANGELOG.md`; transitions that need adopter action are also described in `internal/docs/migrate.md`.
+`.github/workflows/release.yml` builds the four candidate archives and checksums once and generates `dist/awf.sh` from the same source. `tools/native-release-test/run.sh` exercises the candidate on Linux amd64 and macOS arm64 with an empty cache to cover the public launcher's first download.
+
+Publication requires Linux success. If macOS cannot run, a read-only job checks the current attempt for an unassigned runner, no steps and GitHub's explicit hosted runner acquisition failure. Only that case permits publication without a macOS pass. The run summary and release notes then mark macOS verification inconclusive. The run may still appear failed, so check the release before retrying. Test failures, manual cancellations and ambiguous diagnostics block publication. All four archives, the checksums and the launcher must be present and are published unchanged.
+
+Release history is in root `CHANGELOG.md`; transitions that need adopter action are also described in `internal/docs/migrate.md`.

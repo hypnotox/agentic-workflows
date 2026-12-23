@@ -75,9 +75,38 @@ jobs:
           path: dist
       - run: tools/native-release-test/run.sh dist darwin arm64 "${GITHUB_REF_NAME#v}"
 
+  macos-unavailable:
+    needs: native-darwin-arm64
+    if: >-
+      !cancelled() &&
+      (needs.native-darwin-arm64.result == 'cancelled' || needs.native-darwin-arm64.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      checks: read
+    steps:
+      - name: Confirm GitHub could not assign a hosted macOS runner
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A manual cancellation can also have zero steps and no runner.
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs"
+          check=$(gh api "$jobs" | jq -er '
+            [.jobs[] | select(.name == "native-darwin-arm64")]
+            | select(length == 1) | .[0]
+            | select(.conclusion == "cancelled" and .runner_id == 0 and .steps == [])
+            | .check_run_url')
+          gh api "$check/annotations" | jq -e '
+            [.[] | select(.annotation_level == "failure") | .message]
+            == ["The job was not acquired by Runner of type hosted even after multiple attempts"]'
+
   publish:
     name: publish-verified-candidate
-    needs: [native-linux-amd64, native-darwin-arm64]
+    needs: [native-linux-amd64, native-darwin-arm64, macos-unavailable]
+    if: >-
+      !cancelled() && needs.native-linux-amd64.result == 'success' &&
+      (needs.native-darwin-arm64.result == 'success' || needs.macos-unavailable.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -86,8 +115,22 @@ jobs:
         with:
           name: release-candidate-${{ github.sha }}
           path: dist
-      - name: Publish the tested files unchanged
+      - name: Publish the candidate files unchanged
+        shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" dist/awf_*.tar.gz dist/checksums.txt dist/awf.sh --generate-notes
+          MACOS_UNAVAILABLE: ${{ needs.macos-unavailable.result == 'success' }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          files=(dist/awf_"${version}"_{linux,darwin}_{amd64,arm64}.tar.gz dist/checksums.txt dist/awf.sh)
+          for file in "${files[@]}"; do
+            test -s "$file" || { echo "Missing release file: $file" >&2; exit 1; }
+          done
+          notes=(--generate-notes)
+          if [[ "$MACOS_UNAVAILABLE" == true ]]; then
+            note="macOS arm64 verification was inconclusive because GitHub could not assign a runner."
+            echo "$note" >> "$GITHUB_STEP_SUMMARY"
+            notes+=(--notes "$note")
+          fi
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" "${notes[@]}"
