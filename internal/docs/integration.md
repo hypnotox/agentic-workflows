@@ -48,11 +48,11 @@ Rendering refuses non-regular destinations and unmarked collisions other than `.
 
 ## Which retired markers AWF reports
 
-`init`, `render`, and `check` skip ignored paths when looking for retired AWF markers. The scan applies the user's global ignore patterns first, then each directory's `.gitignore` as it descends. A deeper rule can override an earlier one, but the scan never enters an excluded directory. AWF uses Git when available to find the global `core.excludesFile` setting. Without Git or that setting, it looks for `$XDG_CONFIG_HOME/git/ignore` or, if unset, `~/.config/git/ignore`.
+`init`, `render`, and `check` skip ignored paths when looking for retired AWF markers. The scan applies the user's global ignore patterns first, then each directory's `.gitignore` as it descends. A deeper rule can override an earlier one, but the scan never enters an excluded directory. AWF uses `git config --global --includes --path --get core.excludesFile` when Git is available. If you have both `~/.gitconfig` and `$XDG_CONFIG_HOME/git/config`, check that this command finds your setting. Without Git or a configured value, AWF looks for `$XDG_CONFIG_HOME/git/ignore` or, if that variable is unset, `~/.config/git/ignore`.
 
 The scan does not consult the Git index or `.git/info/exclude`. A pattern can hide a tracked file, including an old marked `AGENTS.md`. Personal rules can make local findings differ from CI. Ignore rules never exempt fixed outputs, legacy sources, the retired `.gitignore` files under AWF's effort, worktree and archive directories, or topic and knowledge checks.
 
-AWF skips symlinked repository `.gitignore` files and ignores rule files that are non-regular or larger than 100 MiB. A read failure for an applicable rule file stops the command before any generated outputs are written.
+AWF skips symlinked repository `.gitignore` files and ignores rule files that are non-regular or larger than 100 MiB. The matcher skips patterns over 4,096 bytes and accepts up to 100,000 rules along each directory chain. A read failure for an applicable rule file stops the command before any generated outputs are written.
 
 ## Connect checks to automation
 
