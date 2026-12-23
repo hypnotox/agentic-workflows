@@ -2,6 +2,12 @@
 
 All notable changes to `awf` are documented here, newest first.
 
+## [0.70.0] - 2026-12-23
+
+### Changed
+
+- Speed up `init`, `render`, and `check` in large repositories by checking up to four files in parallel and stopping as soon as a file header rules out an AWF ownership marker.
+
 ## [0.69.0] - 2026-12-23
 
 ### Features
