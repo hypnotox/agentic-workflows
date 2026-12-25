@@ -367,9 +367,12 @@ func discoverMarker(r io.Reader, scratch []byte) (bool, error) {
 	header := &io.LimitedReader{R: r, N: limit}
 	scanner := bufio.NewScanner(header)
 	scanner.Buffer(scratch, limit+1)
-	var atLimit bool
+	var atLimit, endsCR bool
 	scanner.Split(func(data []byte, atEOF bool) (int, []byte, error) {
-		atLimit = atEOF && header.N == 0 && !bytes.Contains(data, []byte("\n"))
+		if atEOF && header.N == 0 && bytes.IndexByte(data, '\n') < 0 {
+			atLimit = true
+			endsCR = bytes.HasSuffix(data, []byte("\r"))
+		}
 		return bufio.ScanLines(data, atEOF)
 	})
 	marked := scanOwnershipMarker(scanner)
@@ -381,7 +384,7 @@ func discoverMarker(r io.Reader, scratch []byte) (bool, error) {
 		// only for the line ending, including a possible CRLF.
 		var next [1]byte
 		_, err := io.ReadFull(r, next[:])
-		if err == nil && next[0] == '\r' {
+		if err == nil && next[0] == '\r' && !endsCR {
 			_, err = io.ReadFull(r, next[:])
 		}
 		if err == io.EOF {
@@ -406,7 +409,7 @@ func scanOwnershipMarker(scanner *bufio.Scanner) bool {
 
 	frontmatter := false
 	for i := 0; i < 64 && scanner.Scan(); i++ {
-		line := bytes.TrimSuffix(scanner.Bytes(), []byte("\r"))
+		line := scanner.Bytes() // ScanLines already removes a single trailing CR.
 		if i == 0 && bytes.HasPrefix(line, []byte("#!")) {
 			continue
 		}

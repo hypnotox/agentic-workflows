@@ -25,6 +25,7 @@ func TestOwnershipMarkerHeaders(t *testing.T) {
 		{"open frontmatter", "---\n" + markdownMarker, false},
 		{"later marker", "authored\n" + markdownMarker, false},
 		{"extra text", textMarker + " authored\n", false},
+		{"extra carriage return", textMarker + "\r\r\n", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := hasOwnershipMarker([]byte(tc.header)); got != tc.want {
@@ -81,6 +82,11 @@ func TestDiscoveryVerifiesMarkerAtLimit(t *testing.T) {
 		if found, err := discoverMarker(strings.NewReader(header+tc.suffix), nil); err != nil || found != tc.want {
 			t.Errorf("suffix %q: found %t, %v, want %t", tc.suffix, found, err, tc.want)
 		}
+	}
+	// The first CR fits in the window, the second is just outside it.
+	splitCR := strings.Replace(header, "x", "", 1) + "\r\r\n"
+	if found, err := discoverMarker(strings.NewReader(splitCR), nil); found || err != nil {
+		t.Errorf("extra carriage return at the cutoff: found %t, %v", found, err)
 	}
 	// A marker ending earlier in the window needs no lookahead.
 	complete := textMarker + "\n" + strings.Repeat("x", 64*1024-len(textMarker)-1)
