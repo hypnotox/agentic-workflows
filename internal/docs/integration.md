@@ -52,7 +52,9 @@ Rendering refuses non-regular destinations and unmarked collisions other than `.
 
 The scan does not consult the Git index or `.git/info/exclude`. A pattern can hide a tracked file, including an old marked `AGENTS.md`. Personal rules can make local findings differ from CI. Ignore rules never exempt fixed outputs, legacy sources, the retired `.gitignore` files under AWF's effort, worktree and archive directories, or topic and knowledge checks.
 
-AWF skips symlinked repository `.gitignore` files and ignores rule files that are non-regular or larger than 100 MiB. The matcher skips patterns over 4,096 bytes and accepts up to 100,000 rules along each directory chain. A read failure for an applicable rule file stops the command before any generated outputs are written.
+AWF skips symlinked repository `.gitignore` files and ignores rule files that are non-regular or larger than 100 MiB. The matcher skips patterns over 4,096 bytes and accepts up to 100,000 rules along each directory chain.
+
+If AWF cannot inspect a path included in the scan or read an applicable rule file, `check` fails and `init` and `render` stop before writing generated files. Check the reported path and its permissions, then rerun the command.
 
 ## Connect checks to automation
 

@@ -1,6 +1,7 @@
 package projector
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -36,15 +37,18 @@ func TestOwnershipMarkerHeaders(t *testing.T) {
 func TestMarkerDiscoveryReadsOnlyAsNeeded(t *testing.T) {
 	buf := make([]byte, 32)
 	body := strings.NewReader(strings.Repeat("x", 1024))
-	if discoverMarker(io.MultiReader(strings.NewReader("package demo\n"), body), buf) || body.Len() != 1024 {
+	if marked, err := discoverMarker(io.MultiReader(strings.NewReader("package demo\n"), body), buf); err != nil || marked || body.Len() != 1024 {
 		t.Fatal("ordinary source should be ruled out by the first line")
 	}
 	marked := "#!/bin/sh\r\n" + textMarker + "\r\n"
-	if !discoverMarker(iotest.OneByteReader(strings.NewReader(marked)), buf) {
+	if found, err := discoverMarker(iotest.OneByteReader(strings.NewReader(marked)), buf); err != nil || !found {
 		t.Fatal("missed marker split across reads")
 	}
-	if discoverMarker(io.MultiReader(strings.NewReader(marked), iotest.ErrReader(io.ErrUnexpectedEOF)), buf) {
-		t.Fatal("reported a marker despite a later read failure")
+	for _, prefix := range []string{"", "---\n", marked} {
+		r := io.MultiReader(strings.NewReader(prefix), iotest.ErrReader(io.ErrUnexpectedEOF))
+		if found, err := discoverMarker(r, buf); found || !errors.Is(err, io.ErrUnexpectedEOF) {
+			t.Errorf("discovery after %q = %t, %v, want read failure", prefix, found, err)
+		}
 	}
 }
 
@@ -54,8 +58,11 @@ func TestOnlyDiscoveryLimitsHeadersTo64KiB(t *testing.T) {
 	if !hasOwnershipMarker([]byte(header)) {
 		t.Fatal("direct inspection missed a valid marker after long frontmatter")
 	}
-	if discoverMarker(strings.NewReader(header), nil) {
+	if found, err := discoverMarker(strings.NewReader(header), nil); err != nil || found {
 		t.Fatal("discovery read beyond 64 KiB")
+	}
+	if found, err := discoverMarker(strings.NewReader(strings.Repeat("x", 65537)), nil); found || err != nil {
+		t.Errorf("ordinary long line = %t, %v", found, err)
 	}
 }
 
@@ -72,6 +79,66 @@ func TestRenderPreservesAuthoredSuffixBeyondDiscoveryLimit(t *testing.T) {
 	}
 	if got, err := os.ReadFile(path); err != nil || string(got) != authored {
 		t.Fatalf("authored file changed or unreadable: %v", err)
+	}
+}
+
+func TestIncompleteMarkerScanStopsBeforeWrites(t *testing.T) {
+	for _, kind := range []string{"file", "directory", "unsearchable directory"} {
+		t.Run(kind, func(t *testing.T) {
+			isolateIgnoreConfig(t)
+			root := t.TempDir()
+			if _, err := Init(root); err != nil {
+				t.Fatal(err)
+			}
+			blocked := filepath.Join(root, "blocked")
+			marker := blocked
+			var mode os.FileMode
+			if kind != "file" {
+				marker = filepath.Join(blocked, "old.md")
+				if kind == "directory" {
+					mode = 0o111 // Can inspect .git, but WalkDir cannot read entries.
+				}
+			}
+			writeTestFile(t, marker, []byte(markdownMarker+"\n"), 0o644)
+			if err := os.Chmod(blocked, mode); err != nil {
+				t.Fatal(err)
+			}
+			defer os.Chmod(blocked, 0o755)
+			if file, err := os.Open(blocked); !os.IsPermission(err) {
+				if err == nil {
+					file.Close()
+				}
+				t.Skip("requires permission enforcement")
+			}
+			assertBlocked := func(command string, err error) {
+				t.Helper()
+				if !errors.Is(err, os.ErrPermission) || !strings.Contains(err.Error(), "blocked") {
+					t.Errorf("%s should name the inaccessible path and cause, got %v", command, err)
+				}
+			}
+			_, err := Check(root)
+			assertBlocked("check", err)
+			version := filepath.Join(root, VersionPath)
+			writeTestFile(t, version, []byte("stale"), 0o644)
+			_, err = Render(root)
+			assertBlocked("render", err)
+			_, err = Init(root)
+			assertBlocked("init", err)
+			if got, err := os.ReadFile(version); err != nil || string(got) != "stale" {
+				t.Fatalf("preflight changed version: %q, %v", got, err)
+			}
+			writeTestFile(t, filepath.Join(root, ".gitignore"), []byte("/blocked\n"), 0o644)
+			if _, err := Render(root); err != nil {
+				t.Fatalf("ignored path stopped render: %v", err)
+			}
+			if err := os.Chmod(blocked, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			writeTestFile(t, filepath.Join(root, ".gitignore"), nil, 0o644)
+			if findings, err := Check(root); err != nil || len(findings) != 1 || findings[0].Path != displayPath(root, marker) {
+				t.Errorf("missing readable marker: %v, %v", findings, err)
+			}
+		})
 	}
 }
 

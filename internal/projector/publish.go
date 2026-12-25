@@ -201,17 +201,20 @@ type markerCandidate struct {
 	entry    fs.DirEntry
 }
 
-func (c markerCandidate) marked(scratch []byte) bool {
+func (c markerCandidate) marked(scratch []byte) (bool, error) {
 	info, err := c.entry.Info()
 	if err != nil || !info.Mode().IsRegular() {
-		return false
+		return false, err
 	}
 	file, err := os.Open(c.filename)
 	if err != nil {
-		return false
+		return false, err
 	}
-	marked := discoverMarker(file, scratch)
-	return file.Close() == nil && marked
+	marked, err := discoverMarker(file, scratch)
+	if err := errors.Join(err, file.Close()); err != nil {
+		return false, err
+	}
+	return marked, nil
 }
 
 func walkMarkerCandidates(root string, outputs []Output, candidates chan<- markerCandidate) error {
@@ -227,13 +230,10 @@ func walkMarkerCandidates(root string, outputs []Output, candidates chan<- marke
 		managed[output.Path] = true
 	}
 	err := filepath.WalkDir(root, func(filename string, entry fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			if entry != nil && entry.IsDir() {
-				return filepath.SkipDir
-			}
-			return nil
-		}
 		relative := displayPath(root, filename)
+		if walkErr != nil {
+			return fmt.Errorf("inspect %s: %w", relative, walkErr)
+		}
 		if relative == "." || entry.Type()&os.ModeSymlink != 0 {
 			return nil
 		}
@@ -245,7 +245,14 @@ func walkMarkerCandidates(root string, outputs []Output, candidates chan<- marke
 			return err
 		}
 		if entry.IsDir() {
-			if match.Ignored || nestedRepositoryRoot(filename) {
+			if match.Ignored {
+				return filepath.SkipDir
+			}
+			nested, err := nestedRepositoryRoot(filename)
+			if err != nil {
+				return fmt.Errorf("inspect %s/.git: %w", relative, err)
+			}
+			if nested {
 				return filepath.SkipDir
 			}
 			return nil
@@ -267,12 +274,20 @@ func unmanagedMarkedFiles(root string, outputs []Output) ([]string, error) {
 	// buffer and matches, and the queue bounds pending filesystem work.
 	candidates := make(chan markerCandidate, 64)
 	matches := make([][]string, min(4, runtime.GOMAXPROCS(0)))
+	var firstFailure sync.Once
+	var readErr error
 	var readers sync.WaitGroup
 	for i := range matches {
 		readers.Go(func() {
 			scratch := make([]byte, 512)
 			for candidate := range candidates {
-				if candidate.marked(scratch) {
+				marked, err := candidate.marked(scratch)
+				if err != nil {
+					// Keep draining the queue so the walker can finish and close it.
+					firstFailure.Do(func() {
+						readErr = fmt.Errorf("inspect %s for unmanaged AWF markers: %w", candidate.relative, err)
+					})
+				} else if marked {
 					matches[i] = append(matches[i], candidate.relative)
 				}
 			}
@@ -281,7 +296,7 @@ func unmanagedMarkedFiles(root string, outputs []Output) ([]string, error) {
 	err := walkMarkerCandidates(root, outputs, candidates)
 	close(candidates)
 	readers.Wait()
-	if err != nil {
+	if err := errors.Join(err, readErr); err != nil {
 		return nil, err
 	}
 	unmanaged := slices.Concat(matches...)
@@ -316,12 +331,15 @@ func onlySkippedIgnoreFiles(err error) bool {
 	return errors.Is(err, ignore.ErrPatternFileSkipped)
 }
 
-func nestedRepositoryRoot(directory string) bool {
+func nestedRepositoryRoot(directory string) (bool, error) {
 	info, err := os.Lstat(filepath.Join(directory, ".git"))
-	if err != nil {
-		return false
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
 	}
-	return info.IsDir() || info.Mode().IsRegular()
+	if err != nil {
+		return false, err
+	}
+	return info.IsDir() || info.Mode().IsRegular(), nil
 }
 
 func ignoredScanDirectory(relative string) bool {
@@ -337,28 +355,32 @@ func ownsOutput(output Output, content []byte) bool {
 	return output.Path == VersionPath || hasOwnershipMarker(content)
 }
 
-func discoverMarker(r io.Reader, scratch []byte) bool {
-	// Limit only discovery. Truncating a destination could turn an authored
-	// line into an exact marker and authorize overwriting it.
-	header := io.LimitReader(r, 64*1024)
-	if !scanOwnershipMarker(header, scratch) {
-		return false
+func discoverMarker(r io.Reader, scratch []byte) (bool, error) {
+	// Limit only discovery. Allow one extra byte in the scanner so it can
+	// observe EOF even when a single line fills the discovery window.
+	const limit = 64 * 1024
+	header := io.LimitReader(r, limit)
+	scanner := bufio.NewScanner(header)
+	scanner.Buffer(scratch, limit+1)
+	marked := scanOwnershipMarker(scanner)
+	if err := scanner.Err(); err != nil || !marked {
+		return false, err
 	}
 	// A later read failure within the same window invalidates a match.
 	_, err := io.Copy(io.Discard, header)
-	return err == nil
+	return err == nil, err
 }
 
 func hasOwnershipMarker(content []byte) bool {
-	return scanOwnershipMarker(bytes.NewReader(content), nil)
+	// Truncating a destination could turn an authored line into an exact
+	// marker and authorize overwriting it.
+	return scanOwnershipMarker(bufio.NewScanner(bytes.NewReader(content)))
 }
 
-func scanOwnershipMarker(r io.Reader, scratch []byte) bool {
+func scanOwnershipMarker(scanner *bufio.Scanner) bool {
 	const legacyMarkdownMarker = "<!-- GENERATED by awf: do not edit; change .awf/ and run `awf render` -->"
 	const legacyTextMarker = "# GENERATED by awf: do not edit; change .awf/ and run `awf render`"
 
-	scanner := bufio.NewScanner(r)
-	scanner.Buffer(scratch, bufio.MaxScanTokenSize)
 	frontmatter := false
 	for i := 0; i < 64 && scanner.Scan(); i++ {
 		line := bytes.TrimSuffix(scanner.Bytes(), []byte("\r"))
