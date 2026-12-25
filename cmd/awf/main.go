@@ -273,13 +273,15 @@ func runEffort(root string, args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stdout)
 		}
 		return 0
-	default: // finish
+	case "finish":
 		path, err := effortfs.Finish(primary, args[1])
 		if err != nil {
 			return failure(stderr, err)
 		}
 		fmt.Fprintln(stdout, "archive:", filepathSlash(effortDisplayPath(root, primary, path)))
 		return 0
+	default:
+		return usage(stderr, fmt.Sprintf("unknown effort command %q; run `awf help effort` for details", args[0]))
 	}
 }
 

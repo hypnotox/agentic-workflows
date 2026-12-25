@@ -102,6 +102,53 @@ func TestListReturnsSortedEffortsAndIgnoresUnrelatedEntries(t *testing.T) {
 	}
 }
 
+func TestInactiveDirectoriesStayInPlace(t *testing.T) {
+	for _, name := range []string{"missing", "directory", "linked", "bad.slug"} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			dir := filepath.Join(root, ".awf", "efforts", name)
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			extra := filepath.Join(dir, "notes.md")
+			if err := os.WriteFile(extra, []byte("keep"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			memory := filepath.Join(dir, "memory.md")
+			var err error
+			switch name {
+			case "directory":
+				err = os.Mkdir(memory, 0o755)
+			case "linked":
+				err = os.Symlink(extra, memory)
+			case "bad.slug":
+				err = os.WriteFile(memory, []byte("memory"), 0o644)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if slugs, err := List(root); err != nil || len(slugs) != 0 {
+				t.Errorf("List() = %v, %v", slugs, err)
+			}
+			if _, _, err := Show(root, name); err == nil || strings.Contains(err.Error(), "awf new effort") {
+				t.Errorf("Show() should reject occupied path without suggesting creation, got %v", err)
+			}
+			if _, err := AddWorktree(root, name, ""); err == nil || strings.Contains(err.Error(), "git worktree") {
+				t.Errorf("AddWorktree() should reject before Git, got %v", err)
+			}
+			if _, err := Finish(root, name); err == nil {
+				t.Error("Finish() accepted inactive directory")
+			}
+			if body, err := os.ReadFile(extra); err != nil || string(body) != "keep" {
+				t.Errorf("original notes = %q, %v", body, err)
+			}
+			if _, err := os.Lstat(filepath.Join(root, ".awf", "effort-archive")); !os.IsNotExist(err) {
+				t.Errorf("unexpected archive after refusal: %v", err)
+			}
+		})
+	}
+}
+
 func TestUnsafeSlug(t *testing.T) {
 	t.Parallel()
 

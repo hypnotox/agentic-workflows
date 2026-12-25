@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"text/template"
 
 	"github.com/hypnotox/agentic-workflows/internal/repofs"
@@ -100,22 +99,17 @@ func List(root string) ([]string, error) {
 
 	slugs := make([]string, 0, len(entries))
 	for _, entry := range entries {
-		if !entry.IsDir() {
+		if !entry.IsDir() || validateSlug(entry.Name()) != nil {
 			continue
 		}
-		memoryPath := filepath.Join(root, activeRoot(), entry.Name(), memoryName)
-		info, err := os.Lstat(memoryPath)
+		path, err := findMemory(root, entry.Name())
 		if err != nil {
-			if os.IsNotExist(err) {
-				continue
-			}
-			return nil, fmt.Errorf("inspect effort %q memory: %w", entry.Name(), err)
+			return nil, err
 		}
-		if info.Mode().IsRegular() {
+		if path != "" {
 			slugs = append(slugs, entry.Name())
 		}
 	}
-	sort.Strings(slugs)
 	return slugs, nil
 }
 
@@ -144,16 +138,30 @@ func activeMemory(root, slug string) (string, error) {
 	if err := repofs.CheckDir(root, activePath(slug)); err != nil {
 		return "", err
 	}
+	path, err := findMemory(root, slug)
+	if err != nil || path != "" {
+		return path, err
+	}
+	exists, err := pathExists(filepath.Join(root, activePath(slug)))
+	if err != nil {
+		return "", fmt.Errorf("inspect active effort %q: %w", slug, err)
+	}
+	if !exists {
+		return "", missingEffort(slug)
+	}
+	return "", fmt.Errorf("%s requires a regular memory.md file to be an active effort", filepath.ToSlash(activePath(slug)))
+}
+
+// findMemory returns an empty path for inactive directories. Callers have
+// checked the slug and directory before inspecting the final component.
+func findMemory(root, slug string) (string, error) {
 	relative := filepath.Join(activePath(slug), memoryName)
 	info, err := os.Lstat(filepath.Join(root, relative))
-	if os.IsNotExist(err) {
-		return "", missingEffort(slug)
+	if os.IsNotExist(err) || (err == nil && !info.Mode().IsRegular()) {
+		return "", nil
 	}
 	if err != nil {
 		return "", fmt.Errorf("inspect active effort %q memory: %w", slug, err)
-	}
-	if !info.Mode().IsRegular() {
-		return "", fmt.Errorf("active effort %q requires a regular memory.md file", slug)
 	}
 	return relative, nil
 }
@@ -165,21 +173,13 @@ func Finish(root, slug string) (string, error) {
 		return "", err
 	}
 
-	if err := checkEffortDirs(root); err != nil {
+	if _, err := activeMemory(root, slug); err != nil {
+		return "", err
+	}
+	if err := repofs.CheckDir(root, archiveRoot()); err != nil {
 		return "", err
 	}
 	activeDirectory := filepath.Join(root, activePath(slug))
-	info, err := os.Lstat(activeDirectory)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return "", missingEffort(slug)
-		}
-		return "", fmt.Errorf("inspect active effort %q: %w", slug, err)
-	}
-	if !info.IsDir() {
-		return "", fmt.Errorf("active effort %q is not a directory", slug)
-	}
-
 	archiveRelative := archivePath(slug)
 	archiveDirectory := filepath.Join(root, archiveRelative)
 	if exists, err := pathExists(archiveDirectory); err != nil {
