@@ -24,7 +24,7 @@ For installations with `.awf/project.md` (former formats 1 and 2):
 2. Remove the generated ownership marker from the retained `AGENTS.md`. A retained `CLAUDE.md`, including an `@AGENTS.md` import, is now author-owned too; remove any old marker there. Neither file needs a particular layout; see `awf docs agents`.
 3. Retire `.awf/project.md` after preserving its useful content. There is no replacement descriptor or format field.
 
-Inspect `.awf/topics/` even when no descriptor remains. In the former format-1 layout each file is a complete topic. Move it to `docs/topics/`, preserving nested paths and reconciling existing destinations without overwriting useful content. Selectors stay repository-relative. Update references to relocated paths and [replace root selectors](#commands-and-topic-selectors-after-070). Repair references and relative links, then remove the old location, including an empty directory.
+Inspect `.awf/topics/` even when no descriptor remains. In the former format-1 layout each file is a complete topic. Move it to `docs/topics/`, preserving nested paths and reconciling existing destinations without overwriting useful content. Selectors stay repository-relative. Update references to relocated paths and [check topic selectors](#commands-and-topic-selectors-in-071). Repair references and relative links, then remove the old location, including an empty directory.
 
 ## The v0.50 layout
 
@@ -52,7 +52,7 @@ Ordinary Markdown recursively under `docs/` forms the knowledge bundle described
 
 ## Render, review, and commit
 
-Before rendering, [replace root selectors](#commands-and-topic-selectors-after-070) and inspect `.awf/VERSION`. AWF reserves that exact path for its version record and may replace it without a marker. Move any unrelated content first.
+Before rendering, [check topic selectors](#commands-and-topic-selectors-in-071) and inspect `.awf/VERSION`. AWF reserves that exact path for its version record and may replace it without a marker. Move any unrelated content first.
 
 ```sh
 /path/to/new/awf render
@@ -66,7 +66,9 @@ Review the complete diff, especially agent guidance, every retained topic, and d
 
 ## Release-specific changes
 
-### Commands and topic selectors after 0.70
+### Commands and topic selectors in 0.71
+
+Remove accidental YAML null entries from `paths`, including empty list items. Older versions could silently drop them. Quote `'null'` or `'~'` to match those names literally. If removing an entry leaves `'**'` alone, confirm the topic should be global.
 
 Scripts reading `awf effort list` should check the exit status and read one slug per line. A successful empty list produces no output. A line containing `none` names an actual effort.
 

@@ -2,7 +2,7 @@
 
 All notable changes to `awf` are documented here, newest first.
 
-## Unreleased
+## [0.71.0] - 2026-12-25
 
 ### Features
 
@@ -10,15 +10,18 @@ All notable changes to `awf` are documented here, newest first.
 
 ### Changed
 
-- Reject topic selectors that normalize to the repository root and can never match a path query. See `awf docs migrate`.
+- Reject YAML null entries in topic selectors and patterns that normalize to the repository root. See `awf docs migrate` before updating.
 - Print zero lines for an empty `awf effort list`. A line containing `none` now always names an active effort.
 - Treat help flags as requests for help before any writes. Use `./-name` to pass a literal selector beginning with a dash to `awf new topic`.
 
 ### Fixed
 
+- Exit with status 1 if stdout fails. Report the error and any completed changes on stderr so callers know what happened before retrying.
+- Stop before writing generated files if the scan for retired ownership markers cannot inspect an included path or read its ignore rules.
 - Scan for retired ownership markers when the checkout root is a symlink, verify markers at the scan limit, and report completed writes if `init` or `render` stops partway through.
 - Clean up incomplete starters after write failures, explain the first-character rule for slugs, and direct callers to archived efforts when a slug is already taken.
-- Keep Git operations in the selected checkout even when Git environment variables point elsewhere. Refuse worktree creation in a parent repository and explain how to inspect a failed add.
+- List and archive only active efforts with a valid slug and a regular `memory.md` file. Leave other directories untouched.
+- Keep Git diagnostics separate from checkout paths and ignore inherited Git location overrides. Refuse worktree creation in a parent repository and explain how to inspect a failed add.
 
 ## [0.70.0] - 2026-12-23
 
