@@ -187,6 +187,9 @@ func normalizeTopicPattern(pattern string) (string, error) {
 	}
 
 	normalized = path.Clean(normalized)
+	if normalized == "." {
+		return "", fmt.Errorf("topic path pattern %q names the repository root, which cannot be queried. Use a specific path pattern or '**' alone for a global topic", pattern)
+	}
 	for _, component := range strings.Split(normalized, "/") {
 		if strings.Contains(component, "**") && component != "**" {
 			return "", fmt.Errorf("topic path pattern %q must use ** as a complete path component", pattern)

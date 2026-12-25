@@ -66,6 +66,10 @@ Review the complete diff, especially agent guidance, every retained topic, and d
 
 ## Release-specific changes
 
+### Topic selectors after 0.70
+
+Replace selectors that normalize to the repository root (`.`, `src/..`) before rendering. These could never match a query. Use a specific pattern such as `'src/**'`, `'./**'` to match every queried path, or `'**'` alone to declare a global topic.
+
 ### Removed `.pi/skills` output in 0.63
 
 Installations rendered before this output was removed keep marked `.pi/skills/awf-*` files. Inspect them even if ignore rules hide them from `check`. `omp` reads `.agents/skills/` (Pi is no longer a supported harness). Remove the old copies with `rm -r .pi/skills/awf-*`.

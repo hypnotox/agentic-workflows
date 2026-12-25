@@ -147,6 +147,8 @@ func TestLoadTopicsRejectsInvalidSources(t *testing.T) {
 	for name, topic := range map[string]string{
 		"frontmatter":            "plain\n",
 		"empty paths":            "---\npaths: []\n---\nbody\n",
+		"repository root":        "---\npaths: ['.']\n---\nbody\n",
+		"normalized root":        "---\npaths: ['src/**', 'src/..']\n---\nbody\n",
 		"global mixed with null": "---\npaths: ['**', null]\n---\nbody\n",
 		"escape":                 "---\npaths: [../**]\n---\nbody\n",
 		"unsupported glob":       "---\npaths: ['docs/[ab]']\n---\nbody\n",

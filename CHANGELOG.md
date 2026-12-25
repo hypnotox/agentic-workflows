@@ -2,6 +2,12 @@
 
 All notable changes to `awf` are documented here, newest first.
 
+## Unreleased
+
+### Changed
+
+- Reject topic selectors that normalize to the repository root and can never match a path query. See `awf docs migrate`.
+
 ## [0.70.0] - 2026-12-23
 
 ### Changed
