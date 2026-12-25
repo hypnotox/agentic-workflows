@@ -95,7 +95,7 @@ func TestAddWorktreeUsesPrimaryHEADDespiteLinkedGitDir(t *testing.T) {
 		t.Fatal(err)
 	}
 	runGit(t, linked.Path, "-c", "user.name=awf", "-c", "user.email=awf@example.invalid", "commit", "--allow-empty", "-m", "linked")
-	want, err := git(root, "rev-parse", "HEAD")
+	want, err := git(root, ".git", "rev-parse", "HEAD")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,8 +109,35 @@ func TestAddWorktreeUsesPrimaryHEADDespiteLinkedGitDir(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := git(root, "rev-parse", sibling.Branch); err != nil || string(got) != string(want) {
+	if got, err := git(root, ".git", "rev-parse", sibling.Branch); err != nil || string(got) != string(want) {
 		t.Fatalf("%s points to %q, %v, want primary HEAD %q", sibling.Branch, got, err, want)
+	}
+}
+
+func TestAddWorktreeWithSeparateGitDir(t *testing.T) {
+	root := testgit.New(t)
+	admin := filepath.Join(root, "admin")
+	runGit(t, root, "init", "--separate-git-dir="+admin)
+	primary, err := Root(root)
+	if err != nil || primary != admin {
+		t.Fatalf("Root(%q) = %q, %v, want Git's primary %q", root, primary, err, admin)
+	}
+	memory, err := New(primary, "active")
+	if err != nil {
+		t.Fatal(err)
+	}
+	worktree, err := AddWorktree(primary, "active", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(admin, ".awf", "worktrees", "active.default"); worktree.Path != want {
+		t.Fatalf("worktree path = %q, want %q", worktree.Path, want)
+	}
+	if branch, err := git(worktree.Path, ".git", "branch", "--show-current"); err != nil || strings.TrimSpace(string(branch)) != "awf/active/default" {
+		t.Fatalf("worktree branch = %q, %v", branch, err)
+	}
+	if got, err := Root(worktree.Path); err != nil || got != admin || worktree.MemoryPath != filepath.Join(got, memory) {
+		t.Fatalf("worktree root = %q, %v, shared memory = %q", got, err, worktree.MemoryPath)
 	}
 }
 
@@ -129,7 +156,7 @@ func TestAddWorktreeRefusesParentRepository(t *testing.T) {
 	if _, err := AddWorktree(root, "active", ""); err == nil || !strings.Contains(err.Error(), "checkout root") {
 		t.Errorf("AddWorktree() error = %v, want checkout root guidance", err)
 	}
-	if branches, err := git(parent, "branch", "--list", "awf/*"); err != nil || len(branches) != 0 {
+	if branches, err := git(parent, ".git", "branch", "--list", "awf/*"); err != nil || len(branches) != 0 {
 		t.Errorf("unexpected worktree branches %q, %v", branches, err)
 	}
 }
@@ -148,12 +175,12 @@ func TestAddWorktreeReportsHookFailureAndRecovery(t *testing.T) {
 	if err == nil {
 		t.Fatal("AddWorktree succeeded despite failing hook")
 	}
-	for _, term := range []string{"checkout-hook-failed", "git worktree list", "git branch --list awf/active/default"} {
+	for _, term := range []string{"checkout-hook-failed", "selected checkout", "GIT_DIR", "git worktree list", "git branch --list awf/active/default"} {
 		if !strings.Contains(err.Error(), term) {
 			t.Errorf("error %q lacks %q", err, term)
 		}
 	}
-	if list, err := git(root, "worktree", "list", "--porcelain"); err != nil || !strings.Contains(string(list), "branch refs/heads/awf/active/default") {
+	if list, err := git(root, ".git", "worktree", "list", "--porcelain"); err != nil || !strings.Contains(string(list), "branch refs/heads/awf/active/default") {
 		t.Fatalf("expected a registered worktree after hook failure, got %q, %v", list, err)
 	}
 }
@@ -171,8 +198,14 @@ func TestAddWorktreeRefusesOccupiedFile(t *testing.T) {
 	if err := os.WriteFile(path, []byte("occupied"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := AddWorktree(root, "active", ""); err == nil || !strings.Contains(err.Error(), path) || !strings.Contains(err.Error(), "git worktree list") {
-		t.Errorf("AddWorktree() error = %v, want path and inspection guidance", err)
+	_, err := AddWorktree(root, "active", "")
+	if err == nil {
+		t.Fatal("AddWorktree accepted an occupied destination")
+	}
+	for _, term := range []string{path, "selected checkout", "GIT_DIR", "git worktree list"} {
+		if !strings.Contains(err.Error(), term) {
+			t.Errorf("error %q lacks %q", err, term)
+		}
 	}
 	if data, err := os.ReadFile(path); err != nil || string(data) != "occupied" {
 		t.Fatalf("destination after collision = %q, %v", data, err)
@@ -212,7 +245,7 @@ func TestEffortRootRetainsGitDiagnostic(t *testing.T) {
 
 func runGit(t *testing.T, root string, args ...string) {
 	t.Helper()
-	if _, err := git(root, args...); err != nil {
+	if _, err := git(root, ".git", args...); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -228,7 +261,7 @@ func TestAddWorktreeRefusesLinkedParentBeforeGit(t *testing.T) {
 	if _, err := AddWorktree(root, "active", ""); err == nil || !strings.Contains(err.Error(), ".awf/worktrees") {
 		t.Errorf("AddWorktree() error = %v, want linked worktree directory", err)
 	}
-	if branches, err := git(root, "branch", "--list", "awf/*"); err != nil || len(branches) != 0 {
+	if branches, err := git(root, ".git", "branch", "--list", "awf/*"); err != nil || len(branches) != 0 {
 		t.Errorf("unexpected worktree branches %q, %v", branches, err)
 	}
 }

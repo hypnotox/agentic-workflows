@@ -20,7 +20,7 @@ func Root(root string) (string, error) {
 		return root, nil
 	}
 
-	output, err := git(root, "worktree", "list", "--porcelain", "-z")
+	output, err := git(root, ".git", "worktree", "list", "--porcelain", "-z")
 	if errors.Is(err, exec.ErrNotFound) {
 		return root, nil
 	}
@@ -63,10 +63,16 @@ func AddWorktree(primary, slug, suffix string) (Worktree, error) {
 	if err != nil {
 		return Worktree{}, err
 	}
-	if exists, err := pathExists(filepath.Join(primary, ".git")); err != nil {
+	gitDir := ".git"
+	if exists, err := pathExists(filepath.Join(primary, gitDir)); err != nil {
 		return Worktree{}, err
 	} else if !exists {
-		return Worktree{}, fmt.Errorf("no .git entry in %q. Run this command from the Git checkout root", primary)
+		// With a separate Git directory, worktree list can report that
+		// directory itself as primary. Validate it without searching parents.
+		gitDir = "."
+		if _, err := git(primary, gitDir, "rev-parse", "--resolve-git-dir", "."); err != nil {
+			return Worktree{}, fmt.Errorf("%w\nRun this command from the Git checkout root", err)
+		}
 	}
 
 	// A dot cannot appear in a slug or suffix, so flat names never collide across efforts.
@@ -74,30 +80,31 @@ func AddWorktree(primary, slug, suffix string) (Worktree, error) {
 	if err := repofs.CheckDir(primary, worktrees); err != nil {
 		return Worktree{}, err
 	}
+	const inspect = "In the selected checkout, clear Git location overrides such as GIT_DIR and run `git worktree list`"
 	path := filepath.Join(primary, worktrees, slug+"."+component)
 	if exists, err := pathExists(path); err != nil {
 		return Worktree{}, fmt.Errorf("inspect worktree destination: %w", err)
 	} else if exists {
-		return Worktree{}, fmt.Errorf("worktree destination %q already exists. Inspect the path and `git worktree list` or pass --suffix <suffix> for another destination", path)
+		return Worktree{}, fmt.Errorf("worktree destination %q already exists. %s. Use --suffix <suffix> for another destination", path, inspect)
 	}
 	branch := "awf/" + slug + "/" + component
-	if _, err := git(primary, "worktree", "add", "-b", branch, path, "HEAD"); err != nil {
+	if _, err := git(primary, gitDir, "worktree", "add", "-b", branch, path, "HEAD"); err != nil {
 		if _, exited := errors.AsType[*exec.ExitError](err); exited {
-			err = fmt.Errorf("%w\nGit may have created the worktree or branch. Check `git worktree list` and `git branch --list %s` before retrying", err, branch)
+			err = fmt.Errorf("%w\nGit may have created the worktree or branch. %s and `git branch --list %s` before retrying", err, inspect, branch)
 		}
 		return Worktree{}, err
 	}
 	return Worktree{Path: path, Branch: branch, MemoryPath: filepath.Join(primary, memoryRelative)}, nil
 }
 
-func git(root string, args ...string) ([]byte, error) {
+func git(root, gitDir string, args ...string) ([]byte, error) {
 	command := exec.Command("git", args...)
 	if command.Err != nil {
 		return nil, fmt.Errorf("%w. Check that Git is installed and on PATH", command.Err)
 	}
 	command.Dir = root
-	// Hooks can export paths from another checkout. Pin this checkout's .git
-	// entry so Git can never discover a parent repository.
+	// Hooks can export paths from another checkout. Pin Git to this
+	// directory so it can never discover a parent repository.
 	for _, entry := range command.Environ() {
 		key, _, _ := strings.Cut(entry, "=")
 		switch key {
@@ -107,7 +114,7 @@ func git(root string, args ...string) ([]byte, error) {
 		}
 		command.Env = append(command.Env, entry)
 	}
-	command.Env = append(command.Env, "GIT_DIR=.git")
+	command.Env = append(command.Env, "GIT_DIR="+gitDir)
 
 	// Porcelain records must stay separate from diagnostics such as GIT_TRACE.
 	var stderr bytes.Buffer
