@@ -14,6 +14,7 @@ import (
 
 	awfdocs "github.com/hypnotox/agentic-workflows/internal/docs"
 	"github.com/hypnotox/agentic-workflows/internal/effortfs"
+	"github.com/hypnotox/agentic-workflows/internal/knowledge"
 )
 
 func TestDocsAvailableWithoutProjectStateOrMutation(t *testing.T) {
@@ -268,7 +269,11 @@ func TestArtifactCreationCLI(t *testing.T) {
 		t.Fatalf("new topic = code %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	code, stdout, stderr = runCLI(t, root, "resolve", "generated/future.txt")
-	if code != 0 || stdout != "globals:\n  none\n\npaths:\n  \"generated/future.txt\": [1]\n\nreferences:\n  [1] nested/generated — docs/topics/nested/generated.md\n      Describe the current knowledge and scope owned by this topic.\n" || stderr != "" {
+	prompt, ok := knowledge.StarterDescription("topic")
+	if !ok {
+		t.Fatal("missing topic starter description")
+	}
+	if code != 0 || stdout != "globals:\n  none\n\npaths:\n  \"generated/future.txt\": [1]\n\nreferences:\n  [1] nested/generated — docs/topics/nested/generated.md\n      "+prompt+"\n" || stderr != "" {
 		t.Fatalf("resolve created topic = code %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 

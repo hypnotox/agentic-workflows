@@ -200,7 +200,6 @@ cmp "$root/expected-memory" "$root/shown-memory"
 grep '^decision_status: pending$' docs/decisions/smoke-choice.md >/dev/null
 grep '^status: draft$' docs/decisions/smoke-choice.md >/dev/null
 [ "$("$candidate" new topic generated/smoke 'generated/**')" = "topic: docs/topics/generated/smoke.md" ]
-[ "$("$candidate" resolve generated/future.txt)" = $'globals:\n  [1]\n\npaths:\n  "generated/future.txt": [2]\n\nreferences:\n  [1] global — docs/topics/global.md\n      Global smoke guidance.\n  [2] generated/smoke — docs/topics/generated/smoke.md\n      Describe the current knowledge and scope owned by this topic.' ]
 # Fresh starters fail check until their description prompts are replaced.
 starters="docs/changes/smoke/intent.md docs/changes/smoke/spec.md docs/plans/smoke.md docs/decisions/smoke-choice.md docs/topics/generated/smoke.md"
 if "$candidate" check > "$root/starters.out"; then
@@ -209,10 +208,11 @@ if "$candidate" check > "$root/starters.out"; then
 fi
 for starter in $starters; do
   grep "^$starter: .*starter prompt" "$root/starters.out" >/dev/null
-  sed 's/^description: Describe .*/description: Smoke starter summary./' "$starter" > "$root/starter.md"
+  sed '1,/^---$/s/^description:.*/description: Smoke starter summary./' "$starter" > "$root/starter.md"
   cat "$root/starter.md" > "$starter"
 done
 "$candidate" check
+[ "$("$candidate" resolve generated/future.txt)" = $'globals:\n  [1]\n\npaths:\n  "generated/future.txt": [2]\n\nreferences:\n  [1] global — docs/topics/global.md\n      Global smoke guidance.\n  [2] generated/smoke — docs/topics/generated/smoke.md\n      Smoke starter summary.' ]
 "$candidate" effort finish smoke
 cmp "$root/expected-memory" .awf/effort-archive/smoke/memory.md
 [ -f docs/changes/smoke/intent.md ]
