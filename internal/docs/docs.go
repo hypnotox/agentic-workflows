@@ -1,33 +1,27 @@
 // Package docs provides the adopter guides embedded in the AWF binary.
 package docs
 
-import "embed"
+import (
+	"embed"
+	"slices"
+)
 
-// pages is the complete public documentation set.
-//
-//go:embed overview.md integration.md migrate.md knowledge.md agents.md topics.md effort.md changes.md adr.md completion.md
+//go:embed *.md
 var pages embed.FS
 
-var pageFiles = map[string]string{
-	"":            "overview.md",
-	"integration": "integration.md",
-	"migrate":     "migrate.md",
-	"knowledge":   "knowledge.md",
-	"agents":      "agents.md",
-	"topics":      "topics.md",
-	"effort":      "effort.md",
-	"changes":     "changes.md",
-	"adr":         "adr.md",
-	"completion":  "completion.md",
+// Names lists the named guides in CLI help order. The overview is unnamed.
+func Names() []string {
+	return []string{"integration", "migrate", "knowledge", "agents", "topics", "effort", "changes", "adr", "completion"}
 }
 
 // Page returns one named documentation page. The empty name selects the overview.
 func Page(name string) ([]byte, bool) {
-	path, ok := pageFiles[name]
-	if !ok {
+	if name == "" {
+		name = "overview"
+	} else if !slices.Contains(Names(), name) {
 		return nil, false
 	}
-	body, err := pages.ReadFile(path)
+	body, err := pages.ReadFile(name + ".md")
 	if err != nil {
 		panic(err)
 	}

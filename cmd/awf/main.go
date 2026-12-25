@@ -162,7 +162,7 @@ func runDocs(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	if len(args) > 1 {
-		return badArguments(stderr, "awf docs [integration|migrate|knowledge|agents|topics|effort|changes|adr|completion]", "awf help docs")
+		return badArguments(stderr, docsSynopsis, "awf help docs")
 	}
 	name := ""
 	if len(args) == 1 {
@@ -170,7 +170,7 @@ func runDocs(args []string, stdout, stderr io.Writer) int {
 	}
 	page, ok := awfdocs.Page(name)
 	if !ok {
-		return usage(stderr, fmt.Sprintf("unknown documentation page %q; expected integration, migrate, knowledge, agents, topics, effort, changes, adr, or completion; run `awf docs` for the overview", name))
+		return usage(stderr, fmt.Sprintf("unknown documentation page %q; usage: %s; run `awf docs` for the overview", name, docsSynopsis))
 	}
 	_, _ = stdout.Write(page)
 	if len(page) > 0 && page[len(page)-1] != '\n' {
@@ -508,7 +508,9 @@ Paths are lexical and repository-relative; they need not exist. Separators are n
 See ` + "`awf docs topics`" + ` for authoring and maintenance.
 `
 
-const docsHelp = `Usage: awf docs [integration|migrate|knowledge|agents|topics|effort|changes|adr|completion]
+var docsSynopsis = "awf docs [" + strings.Join(awfdocs.Names(), "|") + "]"
+
+var docsHelp = `Usage: ` + docsSynopsis + `
 
 Print the embedded overview or one adopter guide to standard output.
 `

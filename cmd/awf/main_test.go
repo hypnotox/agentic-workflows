@@ -28,33 +28,22 @@ func TestDocsAvailableWithoutProjectStateOrMutation(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	pages := []struct {
-		name string
-		args []string
-	}{
-		{args: []string{"docs"}},
-		{name: "integration", args: []string{"docs", "integration"}},
-		{name: "migrate", args: []string{"docs", "migrate"}},
-		{name: "knowledge", args: []string{"docs", "knowledge"}},
-		{name: "topics", args: []string{"docs", "topics"}},
-		{name: "effort", args: []string{"docs", "effort"}},
-		{name: "agents", args: []string{"docs", "agents"}},
-		{name: "changes", args: []string{"docs", "changes"}},
-		{name: "adr", args: []string{"docs", "adr"}},
-		{name: "completion", args: []string{"docs", "completion"}},
-	}
-	for _, page := range pages {
-		want, ok := awfdocs.Page(page.name)
+	for _, name := range append(awfdocs.Names(), "") {
+		args := []string{"docs"}
+		if name != "" {
+			args = append(args, name)
+		}
+		want, ok := awfdocs.Page(name)
 		if !ok {
-			t.Fatalf("missing embedded page %q", page.name)
+			t.Fatalf("missing embedded page %q", name)
 		}
 		wantOutput := string(want)
 		if len(want) > 0 && want[len(want)-1] != '\n' {
 			wantOutput += "\n"
 		}
-		code, stdout, stderr := runCLI(t, root, page.args...)
+		code, stdout, stderr := runCLI(t, root, args...)
 		if code != 0 || stderr != "" || stdout != wantOutput {
-			t.Errorf("%v = code %d, stdout %q, stderr %q, want %q", page.args, code, stdout, stderr, wantOutput)
+			t.Errorf("%v = code %d, stdout %q, stderr %q, want %q", args, code, stdout, stderr, wantOutput)
 		}
 	}
 
@@ -73,15 +62,16 @@ func TestDocsAvailableWithoutProjectStateOrMutation(t *testing.T) {
 }
 
 func TestDocsHelpAndUsage(t *testing.T) {
+	const synopsis = "awf docs [integration|migrate|knowledge|agents|topics|effort|changes|adr|completion]"
 	for _, args := range [][]string{{"docs", "--help"}, {"help", "docs"}} {
 		code, stdout, stderr := runCLI(t, t.TempDir(), args...)
-		if code != 0 || stderr != "" || !strings.Contains(stdout, "awf docs [integration|migrate|knowledge|agents|topics|effort|changes|adr|completion]") {
+		if code != 0 || stderr != "" || !strings.Contains(stdout, synopsis) {
 			t.Errorf("%v = code %d, stdout %q, stderr %q", args, code, stdout, stderr)
 		}
 	}
 	for _, args := range [][]string{{"docs", "unknown"}, {"docs", "topics", "extra"}} {
 		code, stdout, stderr := runCLI(t, t.TempDir(), args...)
-		if code != 2 || stdout != "" || !strings.Contains(stderr, "awf:") {
+		if code != 2 || stdout != "" || !strings.Contains(stderr, "awf:") || !strings.Contains(stderr, synopsis) {
 			t.Errorf("%v = code %d, stdout %q, stderr %q", args, code, stdout, stderr)
 		}
 	}

@@ -42,7 +42,7 @@ func checkGuideReferences(name string, body []byte) []string {
 func TestGuidesReferenceAvailableSkillsAndCLIPages(t *testing.T) {
 	// Workflow skills are cited as `awf-<skill>` so agents treat native skills
 	// as the entrypoint; CLI-only guides are cited as `awf docs <page>`.
-	for name := range pageFiles {
+	for _, name := range append(Names(), "") {
 		body, ok := Page(name)
 		if !ok || len(body) == 0 {
 			t.Fatalf("empty page %q", name)
@@ -60,7 +60,9 @@ func TestGuidesReferenceAvailableSkillsAndCLIPages(t *testing.T) {
 			t.Errorf("expected one reference problem for %q", invalid)
 		}
 	}
-	if _, ok := Page("unknown"); ok {
-		t.Fatal("unknown page was accepted")
+	for _, name := range []string{"unknown", "overview"} {
+		if _, ok := Page(name); ok {
+			t.Errorf("unexpected named page %q", name)
+		}
 	}
 }
