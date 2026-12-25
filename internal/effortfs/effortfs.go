@@ -51,7 +51,7 @@ func New(root, slug string) (string, error) {
 	if exists, err := pathExists(filepath.Join(root, activeRelative)); err != nil {
 		return "", fmt.Errorf("check active effort %q: %w", slug, err)
 	} else if exists {
-		return "", fmt.Errorf("active effort %q already exists; run `awf effort show %s` or choose another slug", slug, slug)
+		return "", fmt.Errorf("effort path %s already exists. Run `awf effort list` to see active efforts or choose another slug", filepath.ToSlash(activeRelative))
 	}
 	if exists, err := pathExists(filepath.Join(root, archiveRelative)); err != nil {
 		return "", fmt.Errorf("check archived effort %q: %w", slug, err)

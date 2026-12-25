@@ -130,6 +130,9 @@ func TestInactiveDirectoriesStayInPlace(t *testing.T) {
 			if slugs, err := List(root); err != nil || len(slugs) != 0 {
 				t.Errorf("List() = %v, %v", slugs, err)
 			}
+			if _, err := New(root, name); err == nil || strings.Contains(err.Error(), "awf effort show") {
+				t.Errorf("New() should report the collision without suggesting show, got %v", err)
+			}
 			if _, _, err := Show(root, name); err == nil || strings.Contains(err.Error(), "awf new effort") {
 				t.Errorf("Show() should reject occupied path without suggesting creation, got %v", err)
 			}
