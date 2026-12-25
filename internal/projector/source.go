@@ -28,12 +28,13 @@ type Topic struct {
 	Description string
 	Paths       []string
 	Global      bool
-	Body        []byte
 }
 
 type topicMetadata struct {
-	Paths       []string `yaml:"paths"`
-	Description any      `yaml:"description"`
+	// YAML drops null entries when decoding into []string. Preserve their
+	// positions so a mixed list can never become a sole ** selector.
+	Paths       []*string `yaml:"paths"`
+	Description any       `yaml:"description"`
 }
 
 // rejectLegacyLayout catches the known retired source locations before an
@@ -107,7 +108,7 @@ func LoadTopics(root string) ([]Topic, error) {
 			return err
 		}
 		var metadata topicMetadata
-		body, found, err := frontmatter.Parse(content, &metadata)
+		_, found, err := frontmatter.Parse(content, &metadata)
 		relative := displayPath(root, filename)
 		if err != nil {
 			return fmt.Errorf("%s: %w", relative, err)
@@ -115,7 +116,14 @@ func LoadTopics(root string) ([]Topic, error) {
 		if !found {
 			return fmt.Errorf("%s: leading frontmatter is required", relative)
 		}
-		patterns, global, err := NormalizeTopicPatterns(metadata.Paths)
+		selectors := make([]string, len(metadata.Paths))
+		for i, selector := range metadata.Paths {
+			if selector == nil {
+				return fmt.Errorf("%s: path selector %d is null. Quote the value to match it literally", relative, i+1)
+			}
+			selectors[i] = *selector
+		}
+		patterns, global, err := NormalizeTopicPatterns(selectors)
 		if err != nil {
 			return fmt.Errorf("%s: %w", relative, err)
 		}
@@ -126,7 +134,6 @@ func LoadTopics(root string) ([]Topic, error) {
 			Description: description,
 			Paths:       patterns,
 			Global:      global,
-			Body:        append([]byte(nil), body...),
 		})
 		return nil
 	})

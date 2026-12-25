@@ -19,8 +19,9 @@ import (
 func TestLoadTopicsPreservesAuthoredContent(t *testing.T) {
 	root := t.TempDir()
 	writeTestFile(t, filepath.Join(root, "docs", "topics", "z-last.mD"), []byte("---\npaths: [docs/**]\nextra: ignored\n---\nopaque\n"), 0o644)
-	body := []byte("BODY {{VERSION}} ${name}\r\n")
-	writeTestFile(t, filepath.Join(root, "docs", "topics", "nested", "a-first.md"), append([]byte("---\npaths: [./internal//**/*.go]\n---\n"), body...), 0o644)
+	path := filepath.Join(root, "docs", "topics", "nested", "a-first.md")
+	source := []byte("---\npaths: [./internal//**/*.go]\n---\nBODY {{VERSION}} ${name}\r\n---\npaths: ['**']\n---\n")
+	writeTestFile(t, path, source, 0o644)
 	writeTestFile(t, filepath.Join(root, "docs", "ordinary.md"), []byte("not a topic input\n"), 0o644)
 
 	topics, err := LoadTopics(root)
@@ -33,8 +34,16 @@ func TestLoadTopicsPreservesAuthoredContent(t *testing.T) {
 	if got := []string{topics[0].ID, topics[1].ID}; !slices.Equal(got, []string{"nested/a-first", "z-last"}) {
 		t.Fatalf("topic IDs = %v", got)
 	}
-	if !bytes.Equal(topics[0].Body, body) {
-		t.Fatalf("topic body = %q, want %q", topics[0].Body, body)
+	coverage, err := Resolve(root, []string{"internal/example.go"})
+	want := Coverage{Paths: []PathCoverage{{
+		Path:    "internal/example.go",
+		Matches: []TopicMatch{{ID: "nested/a-first", SourcePath: "docs/topics/nested/a-first.md"}},
+	}}}
+	if err != nil || !equalCoverageForTest(coverage, want) {
+		t.Fatalf("unexpected routing with opaque body: %v, %v", coverage, err)
+	}
+	if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, source) {
+		t.Fatalf("topic changed: %q, %v", got, err)
 	}
 }
 
@@ -110,10 +119,35 @@ func TestLoadTopicsRejectsDuplicateIDs(t *testing.T) {
 	}
 }
 
+func TestTopicSelectorDecodingPreservesPositionsAndSpelling(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "docs", "topics", "example.md")
+	for _, tc := range []struct {
+		selectors string
+		position  int
+	}{
+		{"[null, '**']", 1},
+		{"['**', ~]", 2},
+		{"['src/**', null, 'docs/**']", 2},
+	} {
+		writeTestFile(t, path, []byte("---\npaths: "+tc.selectors+"\n---\n"), 0o644)
+		_, err := Resolve(root, nil)
+		if err == nil || !strings.Contains(err.Error(), "docs/topics/example.md") || !strings.Contains(err.Error(), fmt.Sprintf("selector %d", tc.position)) {
+			t.Errorf("Resolve with %s should identify the null selector: %v", tc.selectors, err)
+		}
+	}
+	writeTestFile(t, path, []byte("---\npaths: ['null', TRUE, 001]\n---\n"), 0o644)
+	topics, err := LoadTopics(root)
+	if err != nil || len(topics) != 1 || !slices.Equal(topics[0].Paths, []string{"null", "TRUE", "001"}) {
+		t.Errorf("literal selectors = %v, %v", topics, err)
+	}
+}
+
 func TestLoadTopicsRejectsInvalidSources(t *testing.T) {
 	for name, topic := range map[string]string{
 		"frontmatter":            "plain\n",
 		"empty paths":            "---\npaths: []\n---\nbody\n",
+		"global mixed with null": "---\npaths: ['**', null]\n---\nbody\n",
 		"escape":                 "---\npaths: [../**]\n---\nbody\n",
 		"unsupported glob":       "---\npaths: ['docs/[ab]']\n---\nbody\n",
 		"global mixed with path": "---\npaths: ['**', 'src/**']\n---\nbody\n",
