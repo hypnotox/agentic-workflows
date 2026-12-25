@@ -2,28 +2,15 @@ package effortfs
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/hypnotox/agentic-workflows/internal/testgit"
 )
 
-func newGitRepository(t *testing.T) string {
-	t.Helper()
-	if _, err := exec.LookPath("git"); err != nil {
-		t.Skip("git is not available")
-	}
-	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
-	t.Setenv("GIT_CONFIG_SYSTEM", os.DevNull)
-
-	root := t.TempDir()
-	runGit(t, root, "init", "--quiet")
-	runGit(t, root, "-c", "user.name=awf", "-c", "user.email=awf@example.invalid", "commit", "--quiet", "--allow-empty", "--message", "initial")
-	return root
-}
-
 func TestAddWorktreeCreatesFlatSiblingCheckouts(t *testing.T) {
-	root := newGitRepository(t)
+	root := testgit.New(t)
 	t.Setenv("GIT_TRACE", "1")
 	primaryInfo, err := os.Stat(root)
 	if err != nil {
@@ -88,7 +75,10 @@ func TestAddWorktreeCreatesFlatSiblingCheckouts(t *testing.T) {
 }
 
 func TestEffortRootWithoutGit(t *testing.T) {
-	root := newGitRepository(t)
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("PATH", t.TempDir())
 	if got, err := Root(root); err != nil || got != root {
 		t.Fatalf("Root() = %q, %v, want local root", got, err)
@@ -96,7 +86,7 @@ func TestEffortRootWithoutGit(t *testing.T) {
 }
 
 func TestEffortRootRetainsGitDiagnostic(t *testing.T) {
-	root := newGitRepository(t)
+	root := testgit.New(t)
 	t.Setenv("GIT_DIR", filepath.Join(root, "missing-git-directory"))
 	if _, err := Root(root); err == nil || !strings.Contains(err.Error(), "missing-git-directory") {
 		t.Fatalf("missing Git diagnostic: %v", err)
@@ -111,7 +101,7 @@ func runGit(t *testing.T, root string, args ...string) {
 }
 
 func TestAddWorktreeRefusesLinkedParentBeforeGit(t *testing.T) {
-	root := newGitRepository(t)
+	root := testgit.New(t)
 	if _, err := New(root, "active"); err != nil {
 		t.Fatal(err)
 	}

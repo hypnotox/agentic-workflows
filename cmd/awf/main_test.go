@@ -7,7 +7,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,6 +14,7 @@ import (
 	awfdocs "github.com/hypnotox/agentic-workflows/internal/docs"
 	"github.com/hypnotox/agentic-workflows/internal/effortfs"
 	"github.com/hypnotox/agentic-workflows/internal/knowledge"
+	"github.com/hypnotox/agentic-workflows/internal/testgit"
 )
 
 func TestDocsAvailableWithoutProjectStateOrMutation(t *testing.T) {
@@ -324,26 +324,11 @@ func TestArtifactCreationCLI(t *testing.T) {
 }
 
 func TestEffortCLIFromLinkedCheckout(t *testing.T) {
-	if _, err := exec.LookPath("git"); err != nil {
-		t.Skip("requires Git")
-	}
-	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
-	t.Setenv("GIT_CONFIG_SYSTEM", os.DevNull)
+	// A caller such as a Git hook can supply an index outside the fixture.
+	index := filepath.Join(t.TempDir(), "caller-index")
+	t.Setenv("GIT_INDEX_FILE", index)
+	root := testgit.New(t)
 	t.Setenv("GIT_TRACE", "1")
-	root, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, args := range [][]string{
-		{"init", "--quiet"},
-		{"-c", "user.name=awf", "-c", "user.email=awf@example.invalid", "commit", "--allow-empty", "-m", "initial"},
-	} {
-		cmd := exec.Command("git", args...)
-		cmd.Dir = root
-		if output, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v, %s", args, err, output)
-		}
-	}
 	runOK := func(caller string, args ...string) string {
 		t.Helper()
 		code, out, stderr := runCLI(t, caller, args...)
@@ -371,6 +356,9 @@ func TestEffortCLIFromLinkedCheckout(t *testing.T) {
 	runOK(linked, "effort", "finish", "shared")
 	if got := runOK(root, "effort", "list"); got != "none\n" {
 		t.Fatalf("unexpected efforts after finish: %q", got)
+	}
+	if _, err := os.Stat(index); !os.IsNotExist(err) {
+		t.Fatalf("unexpected caller index after Git operations: %v", err)
 	}
 }
 
