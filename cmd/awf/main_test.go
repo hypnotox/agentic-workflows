@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -480,6 +481,57 @@ func TestUsageAndOperationalFailuresUseStderr(t *testing.T) {
 	code, stdout, stderr = runCLI(t, root, "check")
 	if code != 1 || stdout != "" || !strings.Contains(stderr, ".awf/") {
 		t.Fatalf("check with filesystem error = code %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
+
+// failAfter models a downstream consumer that closes after n bytes.
+type failAfter int
+
+func (n *failAfter) Write(p []byte) (int, error) {
+	if len(p) > int(*n) {
+		return int(*n), io.ErrClosedPipe
+	}
+	*n -= failAfter(len(p))
+	return len(p), nil
+}
+
+func TestStdoutFailure(t *testing.T) {
+	isolateIgnoreConfig(t)
+	root := t.TempDir()
+	for _, tc := range []struct {
+		command string
+		limit   failAfter
+		change  string
+	}{
+		{"check", 7, ""}, // Findings already give status 1. Also report the lost output.
+		{"init", 0, "generated files"},
+		{"check", 0, ""},
+		{"render", 0, ""},
+		{"resolve example", 10, ""},
+		{"version", 0, ""},
+		{"help", 0, ""},
+		{"new --help", 0, ""},
+		{"docs integration", 100, ""},
+		{"new plan saved", 1, "created docs/plans/saved.md"},
+		{"new effort smoke", 0, "created .awf/efforts/smoke/memory.md"},
+		{"effort show smoke", 3, ""},
+		{"effort finish smoke", 0, "archived"},
+	} {
+		var stderr bytes.Buffer
+		args := strings.Fields("awf " + tc.command)
+		code := run(root, args, &tc.limit, &stderr)
+		msg := stderr.String()
+		if code != 1 || !strings.Contains(msg, "stdout") || !strings.Contains(msg, io.ErrClosedPipe.Error()) || !strings.Contains(msg, tc.change) {
+			t.Errorf("%s = %d, %q, want output failure with %q", tc.command, code, msg, tc.change)
+		}
+		if tc.change == "" && (strings.Contains(msg, "created") || strings.Contains(msg, "generated files")) {
+			t.Errorf("%s falsely reported changes: %s", tc.command, msg)
+		}
+	}
+	for _, name := range []string{"docs/plans/saved.md", ".awf/effort-archive/smoke/memory.md"} {
+		if _, err := os.Stat(filepath.Join(root, name)); err != nil {
+			t.Error(err)
+		}
 	}
 }
 

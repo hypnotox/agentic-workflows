@@ -2,11 +2,14 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"github.com/hypnotox/agentic-workflows/internal/artifactfs"
 	awfdocs "github.com/hypnotox/agentic-workflows/internal/docs"
@@ -15,6 +18,9 @@ import (
 )
 
 func main() {
+	// A closed pipe must reach the same error path as other lost reports,
+	// especially after a successful mutation.
+	signal.Ignore(syscall.SIGPIPE)
 	root, err := os.Getwd()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "awf:", err)
@@ -23,7 +29,26 @@ func main() {
 	os.Exit(run(root, os.Args, os.Stdout, os.Stderr))
 }
 
+type commandOutput struct {
+	*bufio.Writer
+	completed string // Set only by commands that have changed the filesystem.
+}
+
 func run(root string, args []string, stdout, stderr io.Writer) int {
+	// bufio retains the first write error, including for large reports that
+	// flush during dispatch. Check it once for all command and help paths.
+	out := &commandOutput{Writer: bufio.NewWriter(stdout)}
+	code := dispatch(root, args, out, stderr)
+	if err := out.Flush(); err != nil {
+		if out.completed != "" {
+			return failure(stderr, fmt.Errorf("%s, but could not write stdout: %w", out.completed, err))
+		}
+		return failure(stderr, fmt.Errorf("write stdout: %w", err))
+	}
+	return code
+}
+
+func dispatch(root string, args []string, stdout *commandOutput, stderr io.Writer) int {
 	if len(args) < 2 || args[1] == "help" || args[1] == "--help" || args[1] == "-h" {
 		return runHelp(args, stdout, stderr)
 	}
@@ -147,16 +172,14 @@ func runDocs(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return usage(stderr, fmt.Sprintf("unknown documentation page %q; expected integration, migrate, knowledge, agents, topics, effort, changes, adr, or completion; run `awf docs` for the overview", name))
 	}
-	if _, err := stdout.Write(page); err != nil {
-		return failure(stderr, err)
-	}
+	_, _ = stdout.Write(page)
 	if len(page) > 0 && page[len(page)-1] != '\n' {
 		fmt.Fprintln(stdout)
 	}
 	return 0
 }
 
-func runNew(root string, args []string, stdout, stderr io.Writer) int {
+func runNew(root string, args []string, stdout *commandOutput, stderr io.Writer) int {
 	if len(args) == 0 || helpRequested(args) {
 		writeText(stdout, newHelp)
 		return 0
@@ -215,11 +238,12 @@ func runNew(root string, args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return failure(stderr, err)
 	}
+	stdout.completed = "created " + filepathSlash(created)
 	fmt.Fprintln(stdout, label+":", filepathSlash(created))
 	return 0
 }
 
-func runEffort(root string, args []string, stdout, stderr io.Writer) int {
+func runEffort(root string, args []string, stdout *commandOutput, stderr io.Writer) int {
 	if len(args) == 0 || helpRequested(args) {
 		writeText(stdout, effortHelp)
 		return 0
@@ -266,9 +290,7 @@ func runEffort(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		fmt.Fprintln(stdout, "memory:", filepathSlash(effortDisplayPath(root, primary, path)))
 		fmt.Fprintln(stdout)
-		if _, err := stdout.Write(body); err != nil {
-			return failure(stderr, err)
-		}
+		_, _ = stdout.Write(body)
 		if len(body) > 0 && body[len(body)-1] != '\n' {
 			fmt.Fprintln(stdout)
 		}
@@ -278,14 +300,16 @@ func runEffort(root string, args []string, stdout, stderr io.Writer) int {
 		if err != nil {
 			return failure(stderr, err)
 		}
-		fmt.Fprintln(stdout, "archive:", filepathSlash(effortDisplayPath(root, primary, path)))
+		archive := filepathSlash(effortDisplayPath(root, primary, path))
+		stdout.completed = "archived effort at " + archive
+		fmt.Fprintln(stdout, "archive:", archive)
 		return 0
 	default:
 		return usage(stderr, fmt.Sprintf("unknown effort command %q; run `awf help effort` for details", args[0]))
 	}
 }
 
-func runEffortWorktree(root string, args []string, stdout, stderr io.Writer) int {
+func runEffortWorktree(root string, args []string, stdout *commandOutput, stderr io.Writer) int {
 	if len(args) == 0 || helpRequested(args) || (args[0] == "add" && helpRequested(args[1:])) {
 		writeText(stdout, worktreeHelp)
 		return 0
@@ -308,6 +332,7 @@ func runEffortWorktree(root string, args []string, stdout, stderr io.Writer) int
 	if err != nil {
 		return failure(stderr, err)
 	}
+	stdout.completed = "created worktree " + filepathSlash(worktree.Path) + " on branch " + worktree.Branch
 	fmt.Fprintln(stdout, "worktree:", filepathSlash(worktree.Path))
 	fmt.Fprintln(stdout, "branch:", worktree.Branch)
 	fmt.Fprintln(stdout, "memory:", filepathSlash(worktree.MemoryPath))
@@ -370,10 +395,11 @@ func printResolution(stdout io.Writer, coverage projector.Coverage) {
 	}
 }
 
-func printRenderResult(stdout io.Writer, result projector.RenderResult) {
+func printRenderResult(stdout *commandOutput, result projector.RenderResult) {
 	if len(result.Changed) == 0 {
 		fmt.Fprintln(stdout, "render: up to date")
 	} else {
+		stdout.completed = "updated generated files"
 		for _, path := range result.Changed {
 			fmt.Fprintln(stdout, "rendered:", path)
 		}

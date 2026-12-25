@@ -14,4 +14,4 @@ The public commands are `init`, `render`, `check`, `resolve`, `docs`, `new`, `ef
 
 This topic is explicitly global because these product boundaries apply to every AWF change. A global topic uses the exact sole selector `paths: ['**']`.
 
-Use plain, stable output that is useful to humans and scripts. Usage errors exit 2 and operational errors exit 1, both on stderr; each says what failed and, where one exists, the command or guide to use next. A completed check report uses stdout with a failing exit when findings exist. Embedded docs print to stdout and do not load or mutate repository state.
+Use plain, stable output that is useful to humans and scripts. Usage errors exit 2 and operational errors exit 1, both on stderr. Each says what failed and, where one exists, the command or guide to use next. A completed check report uses stdout with a failing exit when findings exist. If writing stdout fails, the CLI reports the error and any completed mutation on stderr and exits 1. Embedded docs print to stdout and do not load or mutate repository state.
