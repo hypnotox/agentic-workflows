@@ -4,9 +4,11 @@ package effortfs
 import (
 	"bytes"
 	_ "embed"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"text/template"
 
 	"github.com/hypnotox/agentic-workflows/internal/repofs"
@@ -56,9 +58,13 @@ func New(root, slug string) (string, error) {
 	if exists, err := pathExists(filepath.Join(root, archiveRelative)); err != nil {
 		return "", fmt.Errorf("check archived effort %q: %w", slug, err)
 	} else if exists {
-		return "", fmt.Errorf("archived effort %q already exists; choose another slug", slug)
+		return "", fmt.Errorf("archived effort %q already exists at %s. Choose another slug", slug, filepath.ToSlash(archiveRelative))
 	}
 
+	var body strings.Builder
+	if err := memoryTemplate.Execute(&body, slug); err != nil {
+		return "", fmt.Errorf("render memory for effort %q: %w", slug, err)
+	}
 	activeDirectory := filepath.Join(root, activeRelative)
 	if err := repofs.EnsureDir(root, activeRoot()); err != nil {
 		return "", fmt.Errorf("create active efforts directory: %w", err)
@@ -68,18 +74,9 @@ func New(root, slug string) (string, error) {
 	}
 
 	memoryRelative := filepath.Join(activeRelative, memoryName)
-	memoryFile, err := os.OpenFile(filepath.Join(root, memoryRelative), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if err != nil {
-		return "", fmt.Errorf("create memory for effort %q: %w", slug, err)
+	if err := repofs.CreateFile(filepath.Join(root, memoryRelative), body.String()); err != nil {
+		return "", errors.Join(fmt.Errorf("create memory for effort %q: %w", slug, err), os.Remove(activeDirectory))
 	}
-	if err := memoryTemplate.Execute(memoryFile, slug); err != nil {
-		_ = memoryFile.Close()
-		return "", fmt.Errorf("write memory for effort %q: %w", slug, err)
-	}
-	if err := memoryFile.Close(); err != nil {
-		return "", fmt.Errorf("close memory for effort %q: %w", slug, err)
-	}
-
 	return memoryRelative, nil
 }
 
@@ -127,7 +124,7 @@ func Show(root, slug string) (string, []byte, error) {
 	body, err := os.ReadFile(filepath.Join(root, memoryRelative))
 	if err != nil {
 		if os.IsNotExist(err) {
-			return "", nil, missingEffort(slug)
+			return "", nil, missingEffort(root, slug)
 		}
 		return "", nil, fmt.Errorf("read memory for effort %q: %w", slug, err)
 	}
@@ -147,7 +144,7 @@ func activeMemory(root, slug string) (string, error) {
 		return "", fmt.Errorf("inspect active effort %q: %w", slug, err)
 	}
 	if !exists {
-		return "", missingEffort(slug)
+		return "", missingEffort(root, slug)
 	}
 	return "", fmt.Errorf("%s requires a regular memory.md file to be an active effort", filepath.ToSlash(activePath(slug)))
 }
@@ -196,22 +193,21 @@ func Finish(root, slug string) (string, error) {
 	return archiveRelative, nil
 }
 
-// missingEffort names the commands that list or create active efforts.
-func missingEffort(slug string) error {
+func missingEffort(root, slug string) error {
+	archive := archivePath(slug)
+	if err := repofs.CheckDir(root, archive); err != nil {
+		return err
+	}
+	if exists, err := pathExists(filepath.Join(root, archive)); err != nil {
+		return fmt.Errorf("check archived effort %q: %w", slug, err)
+	} else if exists {
+		return fmt.Errorf("effort %q is archived at %s. Run `awf effort list` to see active efforts", slug, filepath.ToSlash(archive))
+	}
 	return fmt.Errorf("active effort %q does not exist; run `awf effort list` to see active efforts or `awf new effort %s` to create it", slug, slug)
 }
 
 func validateSlug(slug string) error {
-	if slug == "" {
-		return fmt.Errorf("invalid effort slug: use letters, numbers, hyphens, or underscores")
-	}
-	for i, char := range slug {
-		if (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z') || (char >= '0' && char <= '9') || (i > 0 && (char == '-' || char == '_')) {
-			continue
-		}
-		return fmt.Errorf("invalid effort slug %q: use letters, numbers, hyphens, or underscores", slug)
-	}
-	return nil
+	return repofs.ValidateSlug("effort slug", slug)
 }
 
 func checkEffortDirs(root string) error {

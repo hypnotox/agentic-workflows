@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"embed"
 	"fmt"
-	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -46,7 +45,7 @@ func NewPlan(root, slug string) (string, error) {
 	if err := validateConceptName(slug); err != nil {
 		return "", err
 	}
-	if err := validateSlug("plan", slug); err != nil {
+	if err := repofs.ValidateSlug("plan slug", slug); err != nil {
 		return "", err
 	}
 	body, err := renderStarter("plan", starterData{Name: slug})
@@ -58,7 +57,7 @@ func NewPlan(root, slug string) (string, error) {
 }
 
 func newChangeDocument(root, slug, kind string) (string, error) {
-	if err := validateSlug(kind, slug); err != nil {
+	if err := repofs.ValidateSlug(kind+" slug", slug); err != nil {
 		return "", err
 	}
 	body, err := renderStarter(kind, starterData{Name: slug})
@@ -74,7 +73,7 @@ func NewADR(root, slug string) (string, error) {
 	if err := validateConceptName(slug); err != nil {
 		return "", err
 	}
-	if err := validateSlug("decision", slug); err != nil {
+	if err := repofs.ValidateSlug("decision slug", slug); err != nil {
 		return "", err
 	}
 	body, err := renderStarter("adr", starterData{Name: slug})
@@ -132,34 +131,13 @@ func create(root, relative, kind, name, body string) (string, error) {
 	if err := repofs.EnsureDir(root, filepath.Dir(relative)); err != nil {
 		return "", fmt.Errorf("create %s directory: %w", kind, err)
 	}
-	file, err := os.OpenFile(filename, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if err != nil {
+	if err := repofs.CreateFile(filename, body); err != nil {
 		if os.IsExist(err) {
 			return "", fmt.Errorf("%s %q already exists at %s; edit that file or choose another name", kind, name, filepath.ToSlash(relative))
 		}
 		return "", fmt.Errorf("create %s %q: %w", kind, name, err)
 	}
-	if _, err := io.WriteString(file, body); err != nil {
-		_ = file.Close()
-		return "", fmt.Errorf("write %s %q: %w", kind, name, err)
-	}
-	if err := file.Close(); err != nil {
-		return "", fmt.Errorf("close %s %q: %w", kind, name, err)
-	}
 	return relative, nil
-}
-
-func validateSlug(kind, slug string) error {
-	if slug == "" {
-		return fmt.Errorf("invalid %s slug: use letters, numbers, hyphens, or underscores", kind)
-	}
-	for i, char := range slug {
-		if (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z') || (char >= '0' && char <= '9') || (i > 0 && (char == '-' || char == '_')) {
-			continue
-		}
-		return fmt.Errorf("invalid %s slug %q: use letters, numbers, hyphens, or underscores", kind, slug)
-	}
-	return nil
 }
 
 func validateConceptName(name string) error {
@@ -173,12 +151,9 @@ func validateTopicID(id string) error {
 	if err := validateConceptName(id); err != nil {
 		return err
 	}
-	if id == "" || strings.HasSuffix(strings.ToLower(id), ".md") || strings.Contains(id, `\`) || path.IsAbs(id) || path.Clean(id) != id {
-		return fmt.Errorf("invalid topic ID %q: use slash-separated letters, numbers, hyphens, or underscores without .md", id)
-	}
-	for _, component := range strings.Split(id, "/") {
-		if err := validateSlug("topic ID", component); err != nil {
-			return fmt.Errorf("invalid topic ID %q: use slash-separated letters, numbers, hyphens, or underscores without .md", id)
+	for component := range strings.SplitSeq(id, "/") {
+		if err := repofs.ValidateSlug("component", component); err != nil {
+			return fmt.Errorf("invalid topic ID %q (slash-separated components without .md): %w", id, err)
 		}
 	}
 	return nil

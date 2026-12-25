@@ -11,6 +11,7 @@ All notable changes to `awf` are documented here, newest first.
 ### Fixed
 
 - Scan for retired ownership markers when the checkout root is a symlink, verify markers at the scan limit, and report completed writes if `init` or `render` stops partway through.
+- Clean up incomplete starters after write failures, explain the first-character rule for slugs, and direct callers to archived efforts when a slug is already taken.
 
 ## [0.70.0] - 2026-12-23
 

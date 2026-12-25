@@ -243,6 +243,22 @@ func TestCreationRefusesSymlinkedDestinationDirectories(t *testing.T) {
 	}
 }
 
+func TestInvalidNamesExplainSlugRules(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	_, planErr := NewPlan(root, "_invalid")
+	_, topicErr := NewTopic(root, "valid/_invalid", []string{"src/**"})
+	for _, err := range []error{planErr, topicErr} {
+		if err == nil || !strings.Contains(err.Error(), "start") || !strings.Contains(err.Error(), "ASCII") {
+			t.Errorf("missing first-character guidance: %v", err)
+		}
+	}
+	if topicErr == nil || !strings.Contains(topicErr.Error(), "component") || !strings.Contains(topicErr.Error(), ".md") {
+		t.Errorf("missing topic ID guidance: %v", topicErr)
+	}
+}
+
 func TestInvalidArtifactInputsDoNotCreateMisleadingFiles(t *testing.T) {
 	t.Parallel()
 
@@ -270,6 +286,8 @@ func TestInvalidArtifactInputsDoNotCreateMisleadingFiles(t *testing.T) {
 		{id: "", selectors: []string{"src/**"}},
 		{id: "../escape", selectors: []string{"src/**"}},
 		{id: "/absolute", selectors: []string{"src/**"}},
+		{id: "nested//topic", selectors: []string{"src/**"}},
+		{id: "trailing/", selectors: []string{"src/**"}},
 		{id: "topic.md", selectors: []string{"src/**"}},
 		{id: `nested\topic`, selectors: []string{"src/**"}},
 		{id: "valid", selectors: nil},

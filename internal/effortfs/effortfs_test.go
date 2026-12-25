@@ -70,6 +70,27 @@ func TestLifecycle(t *testing.T) {
 	}
 }
 
+func TestArchivedEffortReportsLocationInsteadOfSuggestingCreation(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	if _, err := New(root, "done"); err != nil {
+		t.Fatal(err)
+	}
+	archive, err := Finish(root, "done")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, showErr := Show(root, "done")
+	_, finishErr := Finish(root, "done")
+	_, worktreeErr := AddWorktree(root, "done", "")
+	for _, err := range []error{showErr, finishErr, worktreeErr} {
+		if err == nil || !strings.Contains(err.Error(), filepath.ToSlash(archive)) || strings.Contains(err.Error(), "awf new effort") {
+			t.Errorf("expected archive location without creation advice, got %v", err)
+		}
+	}
+}
+
 func TestListReturnsSortedEffortsAndIgnoresUnrelatedEntries(t *testing.T) {
 	t.Parallel()
 
@@ -155,7 +176,7 @@ func TestInactiveDirectoriesStayInPlace(t *testing.T) {
 func TestUnsafeSlug(t *testing.T) {
 	t.Parallel()
 
-	for _, slug := range []string{"", ".", "..", "-leading", "bad slug", "bad\nslug", "nested/effort", `nested\effort`} {
+	for _, slug := range []string{"", ".", "..", "-leading", "_leading", "café", "bad slug", "bad\nslug", "nested/effort", `nested\effort`} {
 		slug := slug
 		t.Run(slug, func(t *testing.T) {
 			t.Parallel()
@@ -163,6 +184,8 @@ func TestUnsafeSlug(t *testing.T) {
 			root := t.TempDir()
 			if _, err := New(root, slug); err == nil || !strings.Contains(err.Error(), "invalid effort slug") {
 				t.Fatalf("New(%q) error = %v, want unsafe slug error", slug, err)
+			} else if !strings.Contains(err.Error(), "start") || !strings.Contains(err.Error(), "ASCII") {
+				t.Errorf("missing first-character guidance: %v", err)
 			}
 			if _, _, err := Show(root, slug); err == nil || !strings.Contains(err.Error(), "invalid effort slug") {
 				t.Fatalf("Show(%q) error = %v, want unsafe slug error", slug, err)
@@ -307,7 +330,7 @@ func TestEffortsRefuseLinkedParents(t *testing.T) {
 	}
 }
 
-func TestFinishRefusesLinkedArchive(t *testing.T) {
+func TestEffortsRefuseLinkedArchive(t *testing.T) {
 	root, outside := t.TempDir(), t.TempDir()
 	memory, err := New(root, "active")
 	if err != nil {
@@ -318,6 +341,9 @@ func TestFinishRefusesLinkedArchive(t *testing.T) {
 	}
 	if _, err := Finish(root, "active"); err == nil {
 		t.Error("Finish accepted a linked archive")
+	}
+	if _, _, err := Show(root, "missing"); err == nil || !strings.Contains(err.Error(), "symbolic link") {
+		t.Errorf("Show() should reject a linked archive before advising creation, got %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(root, memory)); err != nil {
 		t.Errorf("lost active effort: %v", err)

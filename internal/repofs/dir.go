@@ -1,4 +1,4 @@
-// Package repofs checks repository-relative directories used by AWF.
+// Package repofs validates repository paths and creates files without replacement.
 package repofs
 
 import (
