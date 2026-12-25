@@ -4,9 +4,15 @@ All notable changes to `awf` are documented here, newest first.
 
 ## Unreleased
 
+### Features
+
+- Browse commands by task, use `awf help new plan` or `awf new plan --help` for individual command examples, and see guide descriptions in `awf docs --help`. Both `awf version` and `awf --version` print the release version.
+
 ### Changed
 
 - Reject topic selectors that normalize to the repository root and can never match a path query. See `awf docs migrate`.
+- Print zero lines for an empty `awf effort list`. A line containing `none` now always names an active effort.
+- Treat help flags as requests for help before any writes. Use `./-name` to pass a literal selector beginning with a dash to `awf new topic`.
 
 ### Fixed
 

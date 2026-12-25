@@ -49,44 +49,26 @@ func run(root string, args []string, stdout, stderr io.Writer) int {
 }
 
 func dispatch(root string, args []string, stdout *commandOutput, stderr io.Writer) int {
-	if len(args) < 2 || args[1] == "help" || args[1] == "--help" || args[1] == "-h" {
-		return runHelp(args, stdout, stderr)
+	if path, ok := helpRequest(args[1:]); ok {
+		return runHelp(path, stdout, stderr)
 	}
 
 	switch args[1] {
-	case "init":
-		if helpRequested(args[2:]) {
-			writeText(stdout, initHelp)
-			return 0
-		}
+	case "init", "render":
 		if len(args) != 2 {
-			return badArguments(stderr, "awf init", "awf help init")
+			return badArguments(stderr, "awf "+args[1], "awf help "+args[1])
 		}
-		result, err := projector.Init(root)
-		if err != nil {
-			return renderFailure(stderr, result, err)
+		render := projector.Render
+		if args[1] == "init" {
+			render = projector.Init
 		}
-		printRenderResult(stdout, result)
-		return 0
-	case "render":
-		if helpRequested(args[2:]) {
-			writeText(stdout, renderHelp)
-			return 0
-		}
-		if len(args) != 2 {
-			return badArguments(stderr, "awf render", "awf help render")
-		}
-		result, err := projector.Render(root)
+		result, err := render(root)
 		if err != nil {
 			return renderFailure(stderr, result, err)
 		}
 		printRenderResult(stdout, result)
 		return 0
 	case "check":
-		if helpRequested(args[2:]) {
-			writeText(stdout, checkHelp)
-			return 0
-		}
 		if len(args) != 2 {
 			return badArguments(stderr, "awf check", "awf help check")
 		}
@@ -104,10 +86,6 @@ func dispatch(root string, args []string, stdout *commandOutput, stderr io.Write
 		}
 		return 1
 	case "resolve":
-		if helpRequested(args[2:]) {
-			writeText(stdout, resolveHelp)
-			return 0
-		}
 		for _, value := range args[2:] {
 			if strings.HasPrefix(value, "-") {
 				return usage(stderr, fmt.Sprintf("unknown resolve option %q; usage: awf resolve [<path>...]; run `awf help resolve` for details", value))
@@ -125,11 +103,7 @@ func dispatch(root string, args []string, stdout *commandOutput, stderr io.Write
 		return runNew(root, args[2:], stdout, stderr)
 	case "effort":
 		return runEffort(root, args[2:], stdout, stderr)
-	case "version":
-		if helpRequested(args[2:]) {
-			writeText(stdout, versionHelp)
-			return 0
-		}
+	case "version", "--version":
 		if len(args) != 2 {
 			return badArguments(stderr, "awf version", "awf help version")
 		}
@@ -140,27 +114,7 @@ func dispatch(root string, args []string, stdout *commandOutput, stderr io.Write
 	}
 }
 
-func runHelp(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 2 || len(args) < 2 || args[1] == "--help" || args[1] == "-h" {
-		writeText(stdout, globalHelp)
-		return 0
-	}
-	if len(args) != 3 || args[1] != "help" {
-		return badArguments(stderr, "awf help [command]", "awf --help")
-	}
-	help, ok := commandHelp(args[2])
-	if !ok {
-		return usage(stderr, fmt.Sprintf("unknown command %q; run `awf --help` for the command list", args[2]))
-	}
-	writeText(stdout, help)
-	return 0
-}
-
 func runDocs(args []string, stdout, stderr io.Writer) int {
-	if helpRequested(args) {
-		writeText(stdout, docsHelp)
-		return 0
-	}
 	if len(args) > 1 {
 		return badArguments(stderr, docsSynopsis, "awf help docs")
 	}
@@ -180,21 +134,35 @@ func runDocs(args []string, stdout, stderr io.Writer) int {
 }
 
 func runNew(root string, args []string, stdout *commandOutput, stderr io.Writer) int {
-	if len(args) == 0 || helpRequested(args) {
+	if len(args) == 0 {
 		writeText(stdout, newHelp)
 		return 0
 	}
 
-	var (
-		created string
-		label   string
-		err     error
-	)
-	switch args[0] {
-	case "effort":
-		if len(args) != 2 {
-			return badArguments(stderr, "awf new effort <slug>", "awf help new")
+	kind := args[0]
+	switch kind {
+	case "topic":
+		if len(args) < 3 {
+			return badArguments(stderr, "awf new topic <id> <pattern>...", "awf help new topic")
 		}
+	case "effort", "intent", "spec", "plan", "adr":
+		if len(args) != 2 {
+			return badArguments(stderr, "awf new "+kind+" <slug>", "awf help new "+kind)
+		}
+	default:
+		return usage(stderr, fmt.Sprintf("unknown new command %q. Run `awf help new` for the list", kind))
+	}
+	for _, arg := range args[1:] {
+		if strings.HasPrefix(arg, "-") {
+			return usage(stderr, fmt.Sprintf("unknown new %s option %q. Run `awf help new %s` for details", kind, arg, kind))
+		}
+	}
+
+	var created string
+	var err error
+	label := kind
+	switch kind {
+	case "effort":
 		primary, rootErr := effortfs.Root(root)
 		if rootErr != nil {
 			return failure(stderr, rootErr)
@@ -203,37 +171,15 @@ func runNew(root string, args []string, stdout *commandOutput, stderr io.Writer)
 		created, err = effortfs.New(primary, args[1])
 		created = effortDisplayPath(root, primary, created)
 	case "intent":
-		if len(args) != 2 {
-			return badArguments(stderr, "awf new intent <slug>", "awf help new")
-		}
-		label = "intent"
 		created, err = artifactfs.NewIntent(root, args[1])
 	case "spec":
-		if len(args) != 2 {
-			return badArguments(stderr, "awf new spec <slug>", "awf help new")
-		}
-		label = "spec"
 		created, err = artifactfs.NewSpec(root, args[1])
 	case "plan":
-		if len(args) != 2 {
-			return badArguments(stderr, "awf new plan <slug>", "awf help new")
-		}
-		label = "plan"
 		created, err = artifactfs.NewPlan(root, args[1])
 	case "adr":
-		if len(args) != 2 {
-			return badArguments(stderr, "awf new adr <slug>", "awf help new")
-		}
-		label = "adr"
 		created, err = artifactfs.NewADR(root, args[1])
 	case "topic":
-		if len(args) < 3 {
-			return badArguments(stderr, "awf new topic <id> <pattern>...", "awf help new")
-		}
-		label = "topic"
 		created, err = artifactfs.NewTopic(root, args[1], args[2:])
-	default:
-		return usage(stderr, fmt.Sprintf("unknown new command %q; expected effort, intent, spec, plan, adr, or topic; run `awf help new` for details", args[0]))
 	}
 	if err != nil {
 		return failure(stderr, err)
@@ -244,18 +190,18 @@ func runNew(root string, args []string, stdout *commandOutput, stderr io.Writer)
 }
 
 func runEffort(root string, args []string, stdout *commandOutput, stderr io.Writer) int {
-	if len(args) == 0 || helpRequested(args) {
+	if len(args) == 0 {
 		writeText(stdout, effortHelp)
 		return 0
 	}
 	switch args[0] {
 	case "list":
 		if len(args) != 1 {
-			return badArguments(stderr, "awf effort list", "awf help effort")
+			return badArguments(stderr, "awf effort list", "awf help effort list")
 		}
 	case "show", "finish":
 		if len(args) != 2 {
-			return badArguments(stderr, "awf effort "+args[0]+" <slug>", "awf help effort")
+			return badArguments(stderr, "awf effort "+args[0]+" <slug>", "awf help effort "+args[0])
 		}
 	case "worktree":
 		return runEffortWorktree(root, args[1:], stdout, stderr)
@@ -271,10 +217,6 @@ func runEffort(root string, args []string, stdout *commandOutput, stderr io.Writ
 		slugs, err := effortfs.List(primary)
 		if err != nil {
 			return failure(stderr, err)
-		}
-		if len(slugs) == 0 {
-			fmt.Fprintln(stdout, "none")
-			return 0
 		}
 		for _, slug := range slugs {
 			fmt.Fprintln(stdout, slug)
@@ -310,11 +252,17 @@ func runEffort(root string, args []string, stdout *commandOutput, stderr io.Writ
 }
 
 func runEffortWorktree(root string, args []string, stdout *commandOutput, stderr io.Writer) int {
-	if len(args) == 0 || helpRequested(args) || (args[0] == "add" && helpRequested(args[1:])) {
+	if len(args) == 0 {
 		writeText(stdout, worktreeHelp)
 		return 0
 	}
-	if args[0] != "add" || (len(args) != 2 && (len(args) != 4 || args[2] != "--suffix")) {
+	if args[0] != "add" {
+		return usage(stderr, fmt.Sprintf("unknown effort worktree command %q. Run `awf help effort worktree` for details", args[0]))
+	}
+	if len(args) > 2 && args[2] != "--suffix" {
+		return usage(stderr, fmt.Sprintf("unexpected worktree argument %q. Use --suffix <suffix> or run `awf help effort worktree add`", args[2]))
+	}
+	if len(args) != 2 && len(args) != 4 {
 		return badArguments(stderr, "awf effort worktree add <effort-slug> [--suffix <suffix>]", "awf effort worktree add --help")
 	}
 	suffix := ""
@@ -420,33 +368,6 @@ func printRenderResult(stdout *commandOutput, result projector.RenderResult) {
 	}
 }
 
-func helpRequested(args []string) bool {
-	return len(args) == 1 && (args[0] == "--help" || args[0] == "-h")
-}
-
-func commandHelp(command string) (string, bool) {
-	switch command {
-	case "init":
-		return initHelp, true
-	case "render":
-		return renderHelp, true
-	case "check":
-		return checkHelp, true
-	case "resolve":
-		return resolveHelp, true
-	case "docs":
-		return docsHelp, true
-	case "new":
-		return newHelp, true
-	case "effort":
-		return effortHelp, true
-	case "version":
-		return versionHelp, true
-	default:
-		return "", false
-	}
-}
-
 func filepathSlash(path string) string {
 	return strings.ReplaceAll(path, `\`, "/")
 }
@@ -471,104 +392,3 @@ func failure(stderr io.Writer, err error) int {
 	fmt.Fprintln(stderr, "awf:", err)
 	return 1
 }
-
-const globalHelp = `AWF delivers fixed workflow skills, routes repository paths to topics, checks docs/, and keeps lightweight local effort memory.
-
-Usage:
-  awf <command> [arguments]
-
-Commands:
-  init       install the fixed generated files
-  render     render the fixed generated files
-  check      check sources and generated files
-  resolve    find global topics or topics for repository paths
-  docs       read embedded adopter guides
-  new        create effort memory or a tracked document
-  effort     inspect effort memory or create an implementation worktree
-  version    print the AWF version
-
-Run ` + "`awf help <command>`" + ` for command details or ` + "`awf docs`" + ` for the guide.
-`
-
-const initHelp = `Usage: awf init
-
-Install the same fixed files as render. Agent instructions remain author-owned; no project descriptor is created.
-Read ` + "`awf docs integration`" + ` before adopting AWF in an existing repository, or ` + "`awf docs migrate`" + ` for an older AWF installation.
-`
-
-const renderHelp = `Usage: awf render
-
-Render the fixed generated files. Report retired AWF markers without deleting files. The general marker scan skips ignored paths.
-See ` + "`awf docs integration`" + ` for ownership and update procedures.
-`
-
-const checkHelp = `Usage: awf check
-
-Validate the docs/ knowledge bundle, including decision_status and status pairs under docs/decisions/, topic selectors, and generated files. Unmanaged AWF markers fail the check. The general marker scan skips ignored paths.
-See ` + "`awf docs knowledge`" + ` for bundle rules and ` + "`awf docs integration`" + ` for gate and CI setup.
-`
-
-const resolveHelp = `Usage: awf resolve [<path>...]
-
-Report explicit global topics, then each supplied path with its matching non-global topics, in argument order and including duplicates.
-Topics appear as numbered references to one deduplicated source list at the end. Numbers are assigned in first-use order, globals first, and are local to this response; read each source once.
-Each reference line is followed by the topic's description on its own line, indented under the reference text, with whitespace collapsed to single spaces; a topic without a string description has no description line.
-Without paths, report globals only. Pass specific paths for more matches. The repository root (.) is not a path query.
-A path with no specific topic prints none and the command still succeeds.
-Paths are lexical and repository-relative; they need not exist. Separators are normalized, absolute or escaping paths are rejected, and option-like arguments are usage errors. Path labels use quoted Go-style escaping.
-See ` + "`awf docs topics`" + ` for authoring and maintenance.
-`
-
-var docsSynopsis = "awf docs [" + strings.Join(awfdocs.Names(), "|") + "]"
-
-var docsHelp = `Usage: ` + docsSynopsis + `
-
-Print the embedded overview or one adopter guide to standard output.
-`
-
-const newHelp = `Usage: awf new <artifact> [arguments]
-
-Commands:
-  effort <slug>            create local effort memory
-  intent <slug>            create docs/changes/<slug>/intent.md
-  spec <slug>              create docs/changes/<slug>/spec.md
-  plan <slug>              create docs/plans/<slug>.md
-  adr <slug>               create docs/decisions/<slug>.md with pending/draft decision metadata
-  topic <id> <pattern>...  create ` + projector.TopicsPath + `/<id>.md with supplied selectors
-
-Creation never replaces an existing destination and prints the created path. Tracked documents are created in the current checkout; effort memory is created in the primary checkout.
-Tracked starters include a placeholder description that fails ` + "`awf check`" + ` until replaced. Plan, ADR, and topic names cannot use the reserved basename index or log; topic IDs may be nested, omit .md, and cannot escape the topic directory.
-Selectors are repository-relative: * matches within one path component and ** across directories. The exact sole selector ** declares a global topic; ** cannot be mixed with other selectors. Selectors are stored as supplied. Quote glob patterns so the shell does not expand them.
-See ` + "`awf docs changes`" + `, ` + "`awf docs adr`" + `, ` + "`awf docs effort`" + `, ` + "`awf docs topics`" + `, and ` + "`awf docs knowledge`" + `.
-`
-
-const effortHelp = `Usage: awf effort <command>
-
-Commands:
-  list           list active efforts
-  show <slug>    show an effort's memory path and contents
-  finish <slug>  move an effort into the local archive
-  worktree add <effort-slug> [--suffix <suffix>]
-                 create a default or suffixed implementation worktree
-
-In a Git repository, effort commands use the primary checkout's .awf/efforts, also when run from a linked worktree.
-show prints the memory path, a blank line, and the raw contents. When memory exceeds 60 lines or 6000 bytes it also prints a warning to stderr and still exits 0.
-finish moves the whole effort directory to .awf/effort-archive/<slug> and never replaces an existing archive.
-Create memory with ` + "`awf new effort <slug>`" + `.
-
-` + worktreeDetails
-
-const worktreeHelp = `Usage: awf effort worktree add <effort-slug> [--suffix <suffix>]
-
-` + worktreeDetails
-
-const worktreeDetails = `worktree add creates .awf/worktrees/<effort-slug>.<default-or-suffix> on branch awf/<effort-slug>/<default-or-suffix>, using native Git from the primary checkout's committed HEAD; uncommitted and ignored files are not copied. It requires Git and an active effort.
-A suffix starts with an ASCII letter or number, followed by letters, numbers, hyphens, or underscores; omit it for default, which cannot be passed explicitly.
-It prints the absolute checkout path, the branch, and the shared memory path. Existing paths and conflicting branches are refused, and existing worktrees are not adopted. Synchronization, integration, and cleanup remain native Git operations.
-See ` + "`awf docs effort`" + ` for shared memory and checkout conventions.
-`
-
-const versionHelp = `Usage: awf version
-
-Print the embedded AWF release version.
-`

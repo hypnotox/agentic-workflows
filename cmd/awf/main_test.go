@@ -385,11 +385,30 @@ func TestEffortCLIFromLinkedCheckout(t *testing.T) {
 		t.Fatalf("plan in primary checkout: %v", err)
 	}
 	runOK(linked, "effort", "finish", "shared")
-	if got := runOK(root, "effort", "list"); got != "none\n" {
+	archive := filepath.Join(root, ".awf", "effort-archive", "shared")
+	for _, args := range [][]string{{"effort", "show", "shared"}, {"new", "effort", "shared"}} {
+		if code, out, err := runCLI(t, linked, args...); code != 1 || out != "" || !strings.Contains(err, archive) {
+			t.Errorf("%v from linked checkout = %d, %q, %q, want primary archive %s", args, code, out, err, archive)
+		}
+	}
+	if got := runOK(root, "effort", "list"); got != "" {
 		t.Fatalf("unexpected efforts after finish: %q", got)
 	}
 	if _, err := os.Stat(index); !os.IsNotExist(err) {
 		t.Fatalf("unexpected caller index after Git operations: %v", err)
+	}
+}
+
+func TestEffortListDistinguishesNoneFromEmpty(t *testing.T) {
+	root := t.TempDir()
+	if code, out, err := runCLI(t, root, "effort", "list"); code != 0 || out != "" || err != "" {
+		t.Errorf("empty list = %d, %q, %q", code, out, err)
+	}
+	if code, _, err := runCLI(t, root, "new", "effort", "none"); code != 0 {
+		t.Fatal(err)
+	}
+	if code, out, err := runCLI(t, root, "effort", "list"); code != 0 || out != "none\n" || err != "" {
+		t.Errorf("one effort = %d, %q, %q", code, out, err)
 	}
 }
 
@@ -464,10 +483,13 @@ func TestErrorsNameTheFailureAndNextStep(t *testing.T) {
 	}{
 		{[]string{"effort", "show", "missing"}, 1, []string{`"missing"`, "awf effort list", "awf new effort"}},
 		{[]string{"effort", "finish", "missing"}, 1, []string{`"missing"`, "awf effort list", "awf new effort"}},
-		{[]string{"effort", "show"}, 2, []string{"usage: awf effort show <slug>", "awf help effort"}},
-		{[]string{"new", "intent"}, 2, []string{"usage: awf new intent <slug>", "awf help new"}},
+		{[]string{"effort", "show"}, 2, []string{"usage: awf effort show <slug>", "awf help effort show"}},
+		{[]string{"new", "intent"}, 2, []string{"usage: awf new intent <slug>", "awf help new intent"}},
 		{[]string{"check", "extra"}, 2, []string{"usage: awf check", "awf help check"}},
 		{[]string{"effort", "worktree", "add"}, 2, []string{"usage: awf effort worktree add", "awf effort worktree add --help"}},
+		{[]string{"effort", "worktree", "remove"}, 2, []string{`"remove"`, "awf help effort worktree"}},
+		{[]string{"effort", "worktree", "add", "x", "--suf", "y"}, 2, []string{`"--suf"`, "--suffix"}},
+		{[]string{"new", "unknown", "--x"}, 2, []string{`"unknown"`, "awf help new"}},
 		{[]string{"new", "unknown"}, 2, []string{`"unknown"`, "awf help new"}},
 		{[]string{"help", "unknown"}, 2, []string{`"unknown"`, "awf --help"}},
 	} {

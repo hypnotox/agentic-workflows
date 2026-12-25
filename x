@@ -27,7 +27,7 @@ case "$command" in
       -not -path './.awf/effort-archive/*' \
       -print0 | xargs -0 gofmt -w
     ;;
-  render|check|resolve|docs|new|effort|version|help)
+  render|check|resolve|docs|new|effort|version|--version|help)
     go run ./cmd/awf "$command" "$@"
     ;;
   build)

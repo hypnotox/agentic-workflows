@@ -14,4 +14,6 @@ The public commands are `init`, `render`, `check`, `resolve`, `docs`, `new`, `ef
 
 This topic is explicitly global because these product boundaries apply to every AWF change. A global topic uses the exact sole selector `paths: ['**']`.
 
+Run repository commands from the checkout root. `cmd/awf/help.go` handles `awf help <command> [subcommand...]` and help flags before dispatch, including flags after operands. Keep the two forms equivalent for every command path. `awf --version` is an alias for `awf version`. Guide names and summaries come from `internal/docs`.
+
 Use plain, stable output that is useful to humans and scripts. Usage errors exit 2 and operational errors exit 1, both on stderr. Each says what failed and, where one exists, the command or guide to use next. A completed check report uses stdout with a failing exit when findings exist. If writing stdout fails, the CLI reports the error and any completed mutation on stderr and exits 1. Embedded docs print to stdout and do not load or mutate repository state.

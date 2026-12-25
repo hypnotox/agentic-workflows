@@ -46,7 +46,7 @@ func New(root, slug string) (string, error) {
 	}
 
 	activeRelative := activePath(slug)
-	archiveRelative := archivePath(slug)
+	archiveDirectory := filepath.Join(root, archivePath(slug))
 	if err := checkEffortDirs(root); err != nil {
 		return "", err
 	}
@@ -55,10 +55,10 @@ func New(root, slug string) (string, error) {
 	} else if exists {
 		return "", fmt.Errorf("effort path %s already exists. Run `awf effort list` to see active efforts or choose another slug", filepath.ToSlash(activeRelative))
 	}
-	if exists, err := pathExists(filepath.Join(root, archiveRelative)); err != nil {
+	if exists, err := pathExists(archiveDirectory); err != nil {
 		return "", fmt.Errorf("check archived effort %q: %w", slug, err)
 	} else if exists {
-		return "", fmt.Errorf("archived effort %q already exists at %s. Choose another slug", slug, filepath.ToSlash(archiveRelative))
+		return "", fmt.Errorf("archived effort %q already exists at %q. Choose another slug", slug, archiveDirectory)
 	}
 
 	var body strings.Builder
@@ -182,7 +182,7 @@ func Finish(root, slug string) (string, error) {
 	if exists, err := pathExists(archiveDirectory); err != nil {
 		return "", fmt.Errorf("check archived effort %q: %w", slug, err)
 	} else if exists {
-		return "", fmt.Errorf("archived effort %q already exists at %s; move that archive aside before finishing", slug, filepath.ToSlash(archiveRelative))
+		return "", fmt.Errorf("archived effort %q already exists at %q. Move that archive aside before finishing", slug, archiveDirectory)
 	}
 	if err := repofs.EnsureDir(root, archiveRoot()); err != nil {
 		return "", fmt.Errorf("create effort archive directory: %w", err)
@@ -198,10 +198,11 @@ func missingEffort(root, slug string) error {
 	if err := repofs.CheckDir(root, archive); err != nil {
 		return err
 	}
-	if exists, err := pathExists(filepath.Join(root, archive)); err != nil {
+	archiveDirectory := filepath.Join(root, archive)
+	if exists, err := pathExists(archiveDirectory); err != nil {
 		return fmt.Errorf("check archived effort %q: %w", slug, err)
 	} else if exists {
-		return fmt.Errorf("effort %q is archived at %s. Run `awf effort list` to see active efforts", slug, filepath.ToSlash(archive))
+		return fmt.Errorf("effort %q is archived at %q. Run `awf effort list` to see active efforts", slug, archiveDirectory)
 	}
 	return fmt.Errorf("active effort %q does not exist; run `awf effort list` to see active efforts or `awf new effort %s` to create it", slug, slug)
 }
