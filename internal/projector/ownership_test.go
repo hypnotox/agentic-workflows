@@ -66,6 +66,30 @@ func TestOnlyDiscoveryLimitsHeadersTo64KiB(t *testing.T) {
 	}
 }
 
+func TestDiscoveryVerifiesMarkerAtLimit(t *testing.T) {
+	header := "#!" + strings.Repeat("x", 64*1024-3-len(textMarker)) + "\n" + textMarker
+	for _, tc := range []struct {
+		suffix string
+		want   bool
+	}{
+		{"", true},
+		{"\nbody", true},
+		{"\r\nbody", true},
+		{" authored\n", false},
+		{"\r authored\n", false},
+	} {
+		if found, err := discoverMarker(strings.NewReader(header+tc.suffix), nil); err != nil || found != tc.want {
+			t.Errorf("suffix %q: found %t, %v, want %t", tc.suffix, found, err, tc.want)
+		}
+	}
+	// A marker ending earlier in the window needs no lookahead.
+	complete := textMarker + "\n" + strings.Repeat("x", 64*1024-len(textMarker)-1)
+	r := io.MultiReader(strings.NewReader(complete), iotest.ErrReader(io.ErrUnexpectedEOF))
+	if found, err := discoverMarker(r, nil); !found || err != nil {
+		t.Errorf("read past a complete header: %t, %v", found, err)
+	}
+}
+
 func TestRenderPreservesAuthoredSuffixBeyondDiscoveryLimit(t *testing.T) {
 	isolateIgnoreConfig(t)
 	root := t.TempDir()
@@ -142,6 +166,26 @@ func TestIncompleteMarkerScanStopsBeforeWrites(t *testing.T) {
 	}
 }
 
+func TestMarkerScanThroughCheckoutSymlink(t *testing.T) {
+	isolateIgnoreConfig(t)
+	root := t.TempDir()
+	alias := filepath.Join(t.TempDir(), "checkout")
+	if err := os.Symlink(root, alias); err != nil {
+		t.Fatal(err)
+	}
+	writeTestFile(t, filepath.Join(root, "old.md"), []byte(markdownMarker), 0o644)
+	if err := os.Symlink("old.md", filepath.Join(root, "linked.md")); err != nil {
+		t.Fatal(err)
+	}
+	result, err := Render(alias)
+	if err != nil || !slices.Equal(result.Unmanaged, []string{"old.md"}) {
+		t.Errorf("render unmanaged = %v, %v", result.Unmanaged, err)
+	}
+	if findings, err := Check(alias); err != nil || len(findings) != 1 || findings[0].Path != "old.md" {
+		t.Errorf("check findings = %v, %v", findings, err)
+	}
+}
+
 func TestMarkerScanReturnsAllPathsInOrder(t *testing.T) {
 	isolateIgnoreConfig(t)
 	root := t.TempDir()
@@ -211,6 +255,36 @@ func TestLinkedSourceDirectories(t *testing.T) {
 				t.Errorf("LoadTopics() error = %v, want linked directory %q", err, directory)
 			}
 		})
+	}
+}
+
+func TestRenderReportsCompletedWritesOnFailure(t *testing.T) {
+	isolateIgnoreConfig(t)
+	root := t.TempDir()
+	if _, err := Init(root); err != nil {
+		t.Fatal(err)
+	}
+	// Refresh the version in writable .awf before failing to replace the wrapper.
+	version := filepath.Join(root, VersionPath)
+	writeTestFile(t, version, []byte("stale"), 0o644)
+	writeTestFile(t, filepath.Join(root, "awf"), []byte(textMarker+"\nstale\n"), 0o755)
+	if err := os.Chmod(root, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(root, 0o755)
+	if f, err := os.CreateTemp(root, "probe"); err == nil {
+		f.Close()
+		t.Skip("requires permission enforcement")
+	}
+	result, err := Render(root)
+	if !errors.Is(err, os.ErrPermission) || !strings.Contains(err.Error(), "awf") {
+		t.Fatalf("want wrapper write failure, got %v", err)
+	}
+	if got, err := os.ReadFile(version); err != nil || string(got) != Version+"\n" {
+		t.Fatalf("version was not refreshed: %q, %v", got, err)
+	}
+	if !slices.Equal(result.Changed, []string{VersionPath}) {
+		t.Errorf("reported changes = %v, want only %s", result.Changed, VersionPath)
 	}
 }
 

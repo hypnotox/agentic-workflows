@@ -64,7 +64,7 @@ func dispatch(root string, args []string, stdout *commandOutput, stderr io.Write
 		}
 		result, err := projector.Init(root)
 		if err != nil {
-			return failure(stderr, err)
+			return renderFailure(stderr, result, err)
 		}
 		printRenderResult(stdout, result)
 		return 0
@@ -78,7 +78,7 @@ func dispatch(root string, args []string, stdout *commandOutput, stderr io.Write
 		}
 		result, err := projector.Render(root)
 		if err != nil {
-			return failure(stderr, err)
+			return renderFailure(stderr, result, err)
 		}
 		printRenderResult(stdout, result)
 		return 0
@@ -393,6 +393,17 @@ func printResolution(stdout io.Writer, coverage projector.Coverage) {
 			fmt.Fprintf(stdout, "%s%s\n", strings.Repeat(" ", len(label)), description)
 		}
 	}
+}
+
+func renderFailure(stderr io.Writer, result projector.RenderResult, err error) int {
+	code := failure(stderr, err)
+	if len(result.Changed) > 0 {
+		for _, path := range result.Changed {
+			fmt.Fprintln(stderr, "already rendered:", path)
+		}
+		fmt.Fprintln(stderr, "Fix the reported problem and rerun `awf render`.")
+	}
+	return code
 }
 
 func printRenderResult(stdout *commandOutput, result projector.RenderResult) {

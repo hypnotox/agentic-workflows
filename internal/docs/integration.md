@@ -44,7 +44,7 @@ Use real directories for `docs/topics/`, generated outputs and effort storage. A
 
 The fixed outputs are five `awf-<page>` skills (each also readable via `./awf docs <page>`) under each of `.agents/skills/` (Antigravity, Codex, omp, and OpenCode) and `.claude/skills/` (Claude Code; OpenCode also scans `.claude/skills/`), the root `awf` wrapper, `.awf/bootstrap.sh`, `.awf/.gitignore`, and `.awf/VERSION`. A leading AWF comment marks each as generated, except `.awf/VERSION`: that exact path is reserved for AWF's renderer-version record and may be replaced without a marker, so move any unrelated content there first. The record is not configuration, a binary pin, or a prerequisite for commands; the bootstrap selects the pinned binary.
 
-Rendering refuses non-regular destinations and unmarked collisions other than `.awf/VERSION`. To give AWF a colliding destination, preserve useful content elsewhere, then remove or move the destination deliberately; do not add an AWF marker to authored content. If generation stops after partial writes, inspect the output and diff, keep valid files, correct the reported problem, and rerun `render`. AWF never deletes retired output automatically.
+Rendering refuses non-regular destinations and unmarked collisions other than `.awf/VERSION`. To give AWF a colliding destination, preserve useful content elsewhere, then remove or move the destination deliberately. Do not add an AWF marker to authored content. If generation stops after partial writes, `init` and `render` list the completed writes on stderr. Inspect those paths and the diff, keep valid files, correct the reported problem, and rerun `render`. AWF never deletes retired output automatically.
 
 ## Which retired markers AWF reports
 

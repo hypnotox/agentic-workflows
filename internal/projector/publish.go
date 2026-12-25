@@ -38,7 +38,8 @@ func Init(root string) (RenderResult, error) {
 }
 
 // Render validates sources and writes the complete fixed output set. It never
-// deletes files that are no longer outputs.
+// deletes files that are no longer outputs. On failure, Changed lists every
+// file successfully written before the error.
 func Render(root string) (RenderResult, error) {
 	if _, err := LoadTopics(root); err != nil {
 		return RenderResult{}, err
@@ -52,22 +53,21 @@ func Render(root string) (RenderResult, error) {
 		return RenderResult{}, err
 	}
 
-	var changed []string
+	result := RenderResult{Unmanaged: unmanaged}
 	for _, output := range outputs {
 		current, info, err := readRegularOptional(root, output.Path)
 		if err != nil {
-			return RenderResult{}, fmt.Errorf("inspect %s: %w", output.Path, err)
+			return result, fmt.Errorf("inspect %s: %w", output.Path, err)
 		}
 		if info != nil && bytes.Equal(current, output.Bytes) && sameExecutableClass(info.Mode(), output.Mode) {
 			continue
 		}
 		if err := writeAtomic(root, output.Path, output.Bytes, output.Mode); err != nil {
-			return RenderResult{}, fmt.Errorf("write %s: %w", output.Path, err)
+			return result, fmt.Errorf("write %s: %w", output.Path, err)
 		}
-		changed = append(changed, output.Path)
+		result.Changed = append(result.Changed, output.Path)
 	}
-	sort.Strings(changed)
-	return RenderResult{Changed: changed, Unmanaged: unmanaged}, nil
+	return result, nil
 }
 
 // Check validates the knowledge bundle and compares the fixed projection with
@@ -218,6 +218,11 @@ func (c markerCandidate) marked(scratch []byte) (bool, error) {
 }
 
 func walkMarkerCandidates(root string, outputs []Output, candidates chan<- markerCandidate) error {
+	// WalkDir skips even the starting directory if it is a symlink.
+	root, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return fmt.Errorf("resolve checkout for unmanaged AWF markers: %w", err)
+	}
 	matcher := ignore.New()
 	if err := matcher.AddGlobalPatterns(); err != nil && !onlySkippedIgnoreFiles(err) {
 		return fmt.Errorf("load global ignore rules: %w", err)
@@ -229,7 +234,7 @@ func walkMarkerCandidates(root string, outputs []Output, candidates chan<- marke
 	for _, output := range outputs {
 		managed[output.Path] = true
 	}
-	err := filepath.WalkDir(root, func(filename string, entry fs.DirEntry, walkErr error) error {
+	err = filepath.WalkDir(root, func(filename string, entry fs.DirEntry, walkErr error) error {
 		relative := displayPath(root, filename)
 		if walkErr != nil {
 			return fmt.Errorf("inspect %s: %w", relative, walkErr)
@@ -359,12 +364,30 @@ func discoverMarker(r io.Reader, scratch []byte) (bool, error) {
 	// Limit only discovery. Allow one extra byte in the scanner so it can
 	// observe EOF even when a single line fills the discovery window.
 	const limit = 64 * 1024
-	header := io.LimitReader(r, limit)
+	header := &io.LimitedReader{R: r, N: limit}
 	scanner := bufio.NewScanner(header)
 	scanner.Buffer(scratch, limit+1)
+	var atLimit bool
+	scanner.Split(func(data []byte, atEOF bool) (int, []byte, error) {
+		atLimit = atEOF && header.N == 0 && !bytes.Contains(data, []byte("\n"))
+		return bufio.ScanLines(data, atEOF)
+	})
 	marked := scanOwnershipMarker(scanner)
 	if err := scanner.Err(); err != nil || !marked {
 		return false, err
+	}
+	if atLimit {
+		// A truncated authored line can look like an exact marker. Probe
+		// only for the line ending, including a possible CRLF.
+		var next [1]byte
+		_, err := io.ReadFull(r, next[:])
+		if err == nil && next[0] == '\r' {
+			_, err = io.ReadFull(r, next[:])
+		}
+		if err == io.EOF {
+			return true, nil
+		}
+		return next[0] == '\n', err
 	}
 	// A later read failure within the same window invalidates a match.
 	_, err := io.Copy(io.Discard, header)

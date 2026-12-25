@@ -36,7 +36,9 @@ For other outputs, a leading AWF comment establishes generated ownership. Render
 
 The general marker scan in `unmanagedMarkedFiles` uses a fresh `go-ignore` tree for each walk. It prunes ignored directories, nested repositories with a `.git` directory or worktree-style file, authored topics, changes, plans, decisions, and opaque effort residents. The walker skips symlinks. Checking a path loads its ancestors' ignore rules lazily, so the scan never needs rules from inside a pruned directory. A walk, rule-read or file inspection failure makes the scan incomplete. Report the path and cause and stop before writing generated files.
 
-Only the walker consults the ignore tree. Up to four readers check eligible files in parallel. The scan waits for all readers even on failure and sorts the combined findings. Discovery looks for the marker within the first 64 lines and 64 KiB. Direct ownership checks use the full file because truncating an authored line could make it look like an exact marker.
+Only the walker consults the ignore tree. It resolves a symlink to the checkout root before walking and skips symlinks inside it. Up to four readers check eligible files in parallel. The scan waits for all readers even on failure and sorts the combined findings. Discovery looks for the marker within the first 64 lines and 64 KiB, checking the line ending if the marker reaches the byte limit. Direct ownership checks use the full file because truncating an authored line could make it look like an exact marker.
+
+Each generated file is replaced atomically. If a later write fails, `RenderResult.Changed` carries the completed paths so the CLI can report them on stderr before the caller retries.
 
 [The integration guide](../../internal/docs/integration.md) defines ignore precedence and exclusions. Ignore rules have no effect on fixed outputs, legacy source checks, topic routing or knowledge validation. The three retired resident `.gitignore` files are still inspected directly after the walk.
 

@@ -8,6 +8,10 @@ All notable changes to `awf` are documented here, newest first.
 
 - Reject topic selectors that normalize to the repository root and can never match a path query. See `awf docs migrate`.
 
+### Fixed
+
+- Scan for retired ownership markers when the checkout root is a symlink, verify markers at the scan limit, and report completed writes if `init` or `render` stops partway through.
+
 ## [0.70.0] - 2026-12-23
 
 ### Changed

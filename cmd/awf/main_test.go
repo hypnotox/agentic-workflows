@@ -132,6 +132,37 @@ func isolateIgnoreConfig(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 }
 
+func TestPartialInstallReportsCompletedWrites(t *testing.T) {
+	isolateIgnoreConfig(t)
+	for _, command := range []string{"init", "render"} {
+		t.Run(command, func(t *testing.T) {
+			root := t.TempDir()
+			blocked := filepath.Join(root, ".awf")
+			if err := os.Mkdir(blocked, 0o555); err != nil {
+				t.Fatal(err)
+			}
+			defer os.Chmod(blocked, 0o755)
+			if file, err := os.CreateTemp(blocked, "probe"); err == nil {
+				file.Close()
+				t.Skip("requires permission enforcement")
+			}
+			code, out, stderr := runCLI(t, root, command)
+			if code != 1 || out != "" || !strings.Contains(stderr, ".awf/.gitignore") || !strings.Contains(stderr, "awf render") {
+				t.Fatalf("partial %s = %d, %q, %q", command, code, out, stderr)
+			}
+			files, err := filepath.Glob(filepath.Join(root, ".agents", "skills", "*", "SKILL.md"))
+			if err != nil || len(files) == 0 {
+				t.Fatalf("expected partial installation: %v, %v", files, err)
+			}
+			for _, path := range files {
+				if !strings.Contains(stderr, strings.TrimPrefix(path, root+"/")) {
+					t.Errorf("missing completed write %q in %q", path, stderr)
+				}
+			}
+		})
+	}
+}
+
 func TestRenderReportsAndCheckFailsUnmanagedMarker(t *testing.T) {
 	isolateIgnoreConfig(t)
 	root := t.TempDir()
