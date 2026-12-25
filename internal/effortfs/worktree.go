@@ -85,9 +85,12 @@ func AddWorktree(primary, slug, suffix string) (Worktree, error) {
 func git(root string, args ...string) ([]byte, error) {
 	command := exec.Command("git", args...)
 	command.Dir = root
-	output, err := command.CombinedOutput()
+	// Porcelain records must stay separate from diagnostics such as GIT_TRACE.
+	var stderr bytes.Buffer
+	command.Stderr = &stderr
+	output, err := command.Output()
 	if err != nil {
-		return nil, fmt.Errorf("git %s in %q: %w: %s", strings.Join(args, " "), root, err, strings.TrimSpace(string(output)))
+		return nil, fmt.Errorf("git %s in %q: %w: %s", strings.Join(args, " "), root, err, strings.TrimSpace(stderr.String()))
 	}
 	return output, nil
 }

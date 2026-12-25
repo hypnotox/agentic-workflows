@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -323,6 +324,57 @@ func TestArtifactCreationCLI(t *testing.T) {
 		if err != nil || !bytes.Equal(got, want) {
 			t.Fatalf("artifact %s after render/check = %q, %v", relative, got, err)
 		}
+	}
+}
+
+func TestEffortCLIFromLinkedCheckout(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("requires Git")
+	}
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_SYSTEM", os.DevNull)
+	t.Setenv("GIT_TRACE", "1")
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"init", "--quiet"},
+		{"-c", "user.name=awf", "-c", "user.email=awf@example.invalid", "commit", "--allow-empty", "-m", "initial"},
+	} {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = root
+		if output, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v, %s", args, err, output)
+		}
+	}
+	runOK := func(caller string, args ...string) string {
+		t.Helper()
+		code, out, stderr := runCLI(t, caller, args...)
+		if code != 0 || stderr != "" {
+			t.Fatalf("%v = %d, %s", args, code, stderr)
+		}
+		return out
+	}
+	runOK(root, "new", "effort", "shared")
+	linked := filepath.Join(root, ".awf", "worktrees", "shared.tests")
+	memory := filepath.Join(root, ".awf", "efforts", "shared", "memory.md")
+	if got := runOK(root, "effort", "worktree", "add", "shared", "--suffix", "tests"); got != "worktree: "+linked+"\nbranch: awf/shared/tests\nmemory: "+memory+"\n" {
+		t.Fatalf("unexpected worktree report: %q", got)
+	}
+	if got := runOK(linked, "effort", "show", "shared"); !strings.HasPrefix(got, "memory: "+memory+"\n\n") {
+		t.Fatalf("unexpected memory path: %q", got)
+	}
+	runOK(linked, "new", "plan", "local")
+	if _, err := os.Stat(filepath.Join(linked, "docs/plans/local.md")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "docs/plans/local.md")); !os.IsNotExist(err) {
+		t.Fatalf("plan in primary checkout: %v", err)
+	}
+	runOK(linked, "effort", "finish", "shared")
+	if got := runOK(root, "effort", "list"); got != "none\n" {
+		t.Fatalf("unexpected efforts after finish: %q", got)
 	}
 }
 

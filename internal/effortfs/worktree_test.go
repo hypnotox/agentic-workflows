@@ -24,6 +24,11 @@ func newGitRepository(t *testing.T) string {
 
 func TestAddWorktreeCreatesFlatSiblingCheckouts(t *testing.T) {
 	root := newGitRepository(t)
+	t.Setenv("GIT_TRACE", "1")
+	primaryInfo, err := os.Stat(root)
+	if err != nil {
+		t.Fatal(err)
+	}
 	memoryRelative, err := New(root, "ship-it")
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
@@ -54,6 +59,15 @@ func TestAddWorktreeCreatesFlatSiblingCheckouts(t *testing.T) {
 		if _, err := os.Lstat(filepath.Join(worktree.Path, ".git")); err != nil {
 			t.Fatalf("AddWorktree(%q) checkout: %v", checkout.suffix, err)
 		}
+		for _, caller := range []string{root, worktree.Path} {
+			primary, err := Root(caller)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, err := os.Stat(primary); err != nil || !os.SameFile(got, primaryInfo) {
+				t.Fatalf("Root(%q) = %q, want primary %q", caller, primary, root)
+			}
+		}
 
 		if _, err := AddWorktree(root, "ship-it", checkout.suffix); err == nil {
 			t.Fatalf("repeated AddWorktree(%q) error = nil, want collision", checkout.suffix)
@@ -70,6 +84,22 @@ func TestAddWorktreeCreatesFlatSiblingCheckouts(t *testing.T) {
 	}
 	if len(entries) != 0 {
 		t.Fatalf("worktrees directory after removal has %d entries, want none", len(entries))
+	}
+}
+
+func TestEffortRootWithoutGit(t *testing.T) {
+	root := newGitRepository(t)
+	t.Setenv("PATH", t.TempDir())
+	if got, err := Root(root); err != nil || got != root {
+		t.Fatalf("Root() = %q, %v, want local root", got, err)
+	}
+}
+
+func TestEffortRootRetainsGitDiagnostic(t *testing.T) {
+	root := newGitRepository(t)
+	t.Setenv("GIT_DIR", filepath.Join(root, "missing-git-directory"))
+	if _, err := Root(root); err == nil || !strings.Contains(err.Error(), "missing-git-directory") {
+		t.Fatalf("missing Git diagnostic: %v", err)
 	}
 }
 
